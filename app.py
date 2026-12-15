@@ -8,6 +8,8 @@ import urllib.request
 import uuid
 import base64
 import hashlib
+import struct
+import zlib
 import random
 from pathlib import Path
 from flask import (
@@ -238,9 +240,109 @@ def health():
     return jsonify({"status": "ok"}), 200
 
 
+
+def _get_site_settings_dict():
+    data = dict(DEFAULT_SETTINGS)
+    with get_db() as conn:
+        rows = conn.execute("SELECT key, val FROM settings").fetchall()
+    for r in rows:
+        data[r["key"]] = r["val"]
+    return data
+
+
+def _make_fallback_icon_png(size: int = 180) -> bytes:
+    """Pure-Python 180x180 dark/red 'N' fallback PNG icon when no custom logo is uploaded."""
+    rows = []
+    cx = cy = size / 2.0
+    r_outer = size * 0.44
+    r_inner = size * 0.39
+    for y in range(size):
+        row = bytearray([0])  # filter type 0
+        for x in range(size):
+            dx, dy = x - cx, y - cy
+            dist = (dx * dx + dy * dy) ** 0.5
+            r, g, b, a = 7, 3, 5, 255  # #070305
+            if r_inner <= dist <= r_outer:
+                r, g, b = 255, 30, 56  # #ff1e38 ring
+            elif dist < r_inner:
+                # Draw bold white 'N' inside [0.30..0.70] box
+                nx = x / size
+                ny = y / size
+                in_n = False
+                if 0.28 <= ny <= 0.72:
+                    if 0.30 <= nx <= 0.38:
+                        in_n = True
+                    elif 0.62 <= nx <= 0.70:
+                        in_n = True
+                    elif 0.35 <= nx <= 0.65:
+                        diag_y = 0.28 + (nx - 0.34) / 0.32 * 0.44
+                        if abs(ny - diag_y) <= 0.055:
+                            in_n = True
+                if in_n:
+                    r, g, b = 255, 255, 255
+                else:
+                    r, g, b = 18, 6, 10
+            row.extend((r, g, b, a))
+        rows.append(bytes(row))
+    raw = b"".join(rows)
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
+
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    s = _get_site_settings_dict()
+    logo_url = (s.get("logo_url") or "").strip()
+    icon_ver = hashlib.md5(logo_url.encode("utf-8")).hexdigest()[:8] if logo_url else "1"
+    site_name = (s.get("site_name") or "NIT FILM AI").strip()
+    return render_template("index.html", site_name=site_name, icon_ver=icon_ver)
+
+
+@app.route("/apple-touch-icon.png")
+@app.route("/apple-touch-icon-precomposed.png")
+@app.route("/favicon.png")
+@app.route("/favicon.ico")
+def serve_site_icon():
+    s = _get_site_settings_dict()
+    logo_url = (s.get("logo_url") or "").strip()
+    if logo_url.startswith("/media/posters/"):
+        fname = logo_url.split("/media/posters/", 1)[1].split("?", 1)[0]
+        target = POSTER_DIR / fname
+        if target.exists() and target.is_file():
+            resp = send_from_directory(POSTER_DIR, fname)
+            resp.headers["Cache-Control"] = "public, max-age=300"
+            return resp
+    if logo_url.startswith("http://") or logo_url.startswith("https://"):
+        return redirect(logo_url)
+    return Response(_make_fallback_icon_png(), mimetype="image/png", headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.route("/manifest.json")
+def web_manifest():
+    s = _get_site_settings_dict()
+    logo_url = (s.get("logo_url") or "").strip()
+    icon_ver = hashlib.md5(logo_url.encode("utf-8")).hexdigest()[:8] if logo_url else "1"
+    site_name = (s.get("site_name") or "NIT FILM AI").strip()
+    return jsonify({
+        "name": site_name,
+        "short_name": site_name,
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#070305",
+        "theme_color": "#ff1e38",
+        "icons": [
+            {
+                "src": f"/apple-touch-icon.png?v={icon_ver}",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable",
+            }
+        ],
+    })
 
 
 @app.route("/admin")

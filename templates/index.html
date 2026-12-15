@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NIT FILM AI — ពិភពសម្រាយរឿង AI</title>
+  <title>{{ site_name or 'NIT FILM AI' }} — ពិភពសម្រាយរឿង AI</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={{ icon_ver or '1' }}" />
+  <link rel="icon" type="image/png" href="/apple-touch-icon.png?v={{ icon_ver or '1' }}" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="{{ site_name or 'NIT FILM AI' }}" />
+  <meta name="theme-color" content="#070305" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
