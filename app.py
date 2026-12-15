@@ -42,6 +42,7 @@ DEFAULT_SETTINGS = {
     "hero_subtitle": "ភាពយន្តថ្មីៗត្រូវបានបន្ថែមជារៀងរាល់ថ្ងៃ។ ស្វែងរករឿងដើម្បីចាប់ផ្ដើមទស្សនា។",
     "sponsor_text": "មានទទួលដាក់ Sponsor ផ្សព្វផ្សាយ • ទំនាក់ទំនង Admin ដើម្បីដាក់បដា ឬបញ្ចូលកាក់!",
     "payment_note": "សូមស្កេន QR ខាងក្រោមដើម្បីបង់ប្រាក់ រួចបញ្ចូលលេខយោង ឬភ្ជាប់រូបវិក្កយបត្រ។ Admin នឹងពិនិត្យ និងអនុញ្ញាតកាក់ជូនភ្លាម!",
+    "logo_url": "/static/logo.png",
     "khqr_url": "",
     "welcome_coins": "0",
     "packages_json": json.dumps([
@@ -778,7 +779,7 @@ def admin_add_coins(user_id):
 def admin_save_settings():
     if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
-    fields = ["site_name", "hero_title", "hero_subtitle", "sponsor_text", "payment_note", "welcome_coins", "packages_json", "khqr_url"]
+    fields = ["site_name", "hero_title", "hero_subtitle", "sponsor_text", "payment_note", "welcome_coins", "packages_json", "khqr_url", "logo_url"]
     with get_db() as conn:
         for k in fields:
             val = request.form.get(k)
@@ -788,6 +789,10 @@ def admin_save_settings():
             fname = save_uploaded_file(request.files["khqr_file"], POSTER_DIR, "khqr")
             if fname:
                 conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES ('khqr_url', ?)", (f"/media/posters/{fname}",))
+        if "logo_file" in request.files and request.files["logo_file"].filename:
+            fname = save_uploaded_file(request.files["logo_file"], POSTER_DIR, "logo")
+            if fname:
+                conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES ('logo_url', ?)", (f"/media/posters/{fname}",))
         conn.commit()
     return jsonify({"ok": True})
 

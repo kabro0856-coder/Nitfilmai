@@ -155,6 +155,16 @@
           <input id="setPayNote" type="text" class="inp mt-1" />
         </div>
         <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+          <label class="text-xs font-bold text-red-400">Logo វេបសាយ (Upload រូបភាព ឬដាក់ Link):</label>
+          <div class="flex items-center gap-4">
+            <img id="previewLogo" src="" class="hidden w-14 h-14 rounded-xl bg-black p-1 object-cover border border-red-500/40" />
+            <div class="flex-1 space-y-1.5">
+              <input id="setLogoFile" type="file" accept="image/*" class="block w-full text-xs text-zinc-300" />
+              <input id="setLogoUrl" type="url" placeholder="ឬដាក់ Link រូបភាព Logo..." class="inp" />
+            </div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
           <label class="text-xs font-bold text-amber-300">រូបភាព QR ធនាគាររបស់អ្នក (ABA / Wing / ACLEDA KHQR):</label>
           <div class="flex items-center gap-4">
             <img id="previewKhqr" src="" class="hidden w-24 h-24 rounded-xl bg-white p-1 object-contain" />
@@ -288,6 +298,8 @@
       document.getElementById('setPayNote').value = s.payment_note || '';
       document.getElementById('setPackages').value = s.packages_json || '';
       document.getElementById('setKhqrUrl').value = s.khqr_url || '';
+      document.getElementById('setLogoUrl').value = s.logo_url || '';
+      if (s.logo_url && s.logo_url !== '/static/logo.png') { const lg = document.getElementById('previewLogo'); lg.src = s.logo_url; lg.classList.remove('hidden'); }
       if (s.khqr_url) {
         const img = document.getElementById('previewKhqr');
         img.src = s.khqr_url; img.classList.remove('hidden');
@@ -377,6 +389,8 @@
       fd.append('payment_note', document.getElementById('setPayNote').value.trim());
       fd.append('packages_json', document.getElementById('setPackages').value.trim());
       fd.append('khqr_url', document.getElementById('setKhqrUrl').value.trim());
+      fd.append('logo_url', document.getElementById('setLogoUrl').value.trim());
+      if (document.getElementById('setLogoFile').files[0]) fd.append('logo_file', document.getElementById('setLogoFile').files[0]);
       if (document.getElementById('setKhqrFile').files[0]) fd.append('khqr_file', document.getElementById('setKhqrFile').files[0]);
       await fetch('/api/admin/settings', { method: 'POST', body: fd });
       toast('បានរក្សាទុកការកំណត់វេបសាយ!'); loadData();

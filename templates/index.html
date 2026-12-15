@@ -101,7 +101,7 @@
       <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 sm:gap-3 shrink-0 cursor-pointer" onclick="switchTab('home')">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 via-rose-700 to-black border border-red-400/60 flex items-center justify-center overflow-hidden shadow-lg shadow-red-600/30">
-            <img src="/static/logo.png" alt="Logo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <img id="siteLogoImg" src="/static/logo.png" alt="Logo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
             <span style="display:none" class="font-black text-white text-sm">N</span>
           </div>
           <div class="flex items-center gap-2">
@@ -609,6 +609,7 @@
     async function loadSettings() {
       const res = await fetch('/api/settings'); const s = await res.json(); siteSettings = s;
       if (s.site_name) document.getElementById('siteNameTitle').textContent = s.site_name;
+      if (s.logo_url) { const lg = document.getElementById('siteLogoImg'); lg.style.display = 'block'; if (lg.nextElementSibling) lg.nextElementSibling.style.display = 'none'; lg.src = s.logo_url; }
       if (s.hero_title) document.getElementById('heroTitleEl').textContent = s.hero_title;
       if (s.hero_subtitle) document.getElementById('heroSubEl').textContent = s.hero_subtitle;
       if (s.sponsor_text) document.querySelectorAll('.sponsor-text-val').forEach(el => el.textContent = s.sponsor_text);
