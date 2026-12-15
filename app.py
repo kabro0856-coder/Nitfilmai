@@ -219,6 +219,20 @@ def upsert_oauth_user(provider: str, uid: str, name: str, avatar: str = "") -> i
         return cur.lastrowid
 
 
+@app.after_request
+def add_cors_headers(resp):
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Admin-Password"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    return resp
+
+
+@app.before_request
+def handle_options():
+    if request.method == "OPTIONS":
+        return Response("", 204)
+
+
 @app.route("/health")
 def health():
     return jsonify({"status": "ok"}), 200
