@@ -1,9 +1,12 @@
+import json
 import os
 import re
 import sqlite3
 import time
+import urllib.parse
+import urllib.request
 import uuid
-import random
+import hashlib
 from pathlib import Path
 from flask import (
     Flask,
@@ -13,6 +16,7 @@ from flask import (
     session,
     send_from_directory,
     Response,
+    redirect,
 )
 from werkzeug.utils import secure_filename
 
@@ -30,11 +34,31 @@ DB_PATH = BASE_DIR / "nit_film.db"
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "nit999")
 
+DEFAULT_SETTINGS = {
+    "site_name": "NIT FILM AI",
+    "hero_title": "ពិភពសម្រាយរឿង AI",
+    "hero_subtitle": "ភាពយន្តថ្មីៗត្រូវបានបន្ថែមជារៀងរាល់ថ្ងៃ។ ស្វែងរករឿងដើម្បីចាប់ផ្ដើមទស្សនា។",
+    "sponsor_text": "មានទទួលដាក់ Sponsor ផ្សព្វផ្សាយ • ទំនាក់ទំនង Admin ដើម្បីដាក់បដា ឬបញ្ចូលកាក់!",
+    "payment_note": "សូមស្កេន QR ខាងក្រោមដើម្បីបង់ប្រាក់ រួចបញ្ចូលលេខយោង ឬភ្ជាប់រូបវិក្កយបត្រ។ Admin នឹងពិនិត្យ និងអនុញ្ញាតកាក់ជូនភ្លាម!",
+    "khqr_url": "",
+    "welcome_coins": "0",
+    "packages_json": json.dumps([
+        {"usd": 1, "coins": 100},
+        {"usd": 3, "coins": 350},
+        {"usd": 5, "coins": 650},
+        {"usd": 10, "coins": 1500},
+    ]),
+}
+
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def hash_pw(pw: str) -> str:
+    return hashlib.sha256(f"nitfilm:{pw}".encode("utf-8")).hexdigest()
 
 
 def init_db():
@@ -47,8 +71,9 @@ def init_db():
                 provider_uid TEXT NOT NULL,
                 name TEXT NOT NULL,
                 phone TEXT DEFAULT '',
+                password_hash TEXT DEFAULT '',
                 avatar TEXT DEFAULT '',
-                coins INTEGER NOT NULL DEFAULT 10,
+                coins INTEGER NOT NULL DEFAULT 0,
                 created_at INTEGER NOT NULL,
                 UNIQUE(provider, provider_uid)
             );
@@ -111,83 +136,37 @@ def init_db():
             );
             """
         )
-        conn.execute("INSERT OR IGNORE INTO stats (key, val) VALUES ('total_visits', 0)")
-        conn.execute(
-            "INSERT OR IGNORE INTO settings (key, val) VALUES ('sponsor_text', 'មានទទួលដាក់ Sponsor ផ្សព្វផ្សាយ • ទំនាក់ទំនង Admin ដើម្បីដាក់បដា ឬបញ្ចូលកាក់!')"
-        )
-        conn.execute(
-            "INSERT OR IGNORE INTO settings (key, val) VALUES ('payment_note', 'ស្កេន ABA KHQR ឬ Wing រួចបញ្ចូលលេខយោង (Reference) ដើម្បីទទួលបានកាក់!')"
-        )
-        conn.execute("INSERT OR IGNORE INTO settings (key, val) VALUES ('khqr_url', '')")
+        # Safe migration if upgrading from v1
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "password_hash" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT ''")
 
-        count = conn.execute("SELECT COUNT(*) FROM movies").fetchone()[0]
-        if count == 0:
+        conn.execute("INSERT OR IGNORE INTO stats (key, val) VALUES ('total_visits', 0)")
+        for k, v in DEFAULT_SETTINGS.items():
+            conn.execute("INSERT OR IGNORE INTO settings (key, val) VALUES (?, ?)", (k, v))
+
+        if conn.execute("SELECT COUNT(*) FROM movies").fetchone()[0] == 0:
             now = int(time.time())
             sample_vid = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
             samples = [
-                (
-                    "រឿង៖ ការសងសឹកនៅថ្ងៃមង្គលការ",
-                    "ភាពយន្ត AI សម្រាយជាភាសាខ្មែរច្បាស់ត្រជាក់ភ្នែក — ការសងសឹកដ៏ក្ដៅគគុកក្នុងថ្ងៃមង្គលការ។",
-                    "សងសឹក • ដ្រាម៉ា",
-                    "2026",
-                    "9.2",
-                    128,
-                    0,
-                    "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&q=80",
-                    sample_vid,
-                    1,
-                    now,
-                ),
-                (
-                    "រឿង៖ អ្នកព្យាបាលសត្វនាគ ដុតខ្លួនឯងដើម្បីសងសឹក",
-                    "គ្រូពេទ្យសត្វនាគអាថ៌កំបាំងប្រើអំណាចភ្លើងក្រហមដើម្បីការពារយុត្តិធម៌។",
-                    "ក្បាច់គុន • Fantasy",
-                    "2026",
-                    "9.0",
-                    95,
-                    5,
-                    "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&q=80",
-                    sample_vid,
-                    1,
-                    now - 100,
-                ),
-                (
-                    "រឿង៖ អាថ៌កំបាំងនៃការឡើងគ្រងរាជ្យ",
-                    "សង្គ្រាមដណ្ដើមរាជបល្ល័ង្ក និងល្បិចកលក្នុងព្រះបរមរាជវាំង។",
-                    "ប្រវត្តិសាស្ត្រ",
-                    "2026",
-                    "8.9",
-                    74,
-                    10,
-                    "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&q=80",
-                    sample_vid,
-                    0,
-                    now - 200,
-                ),
-                (
-                    "រឿង៖ អធិរាជភ្លើងក្រហមត្រឡប់មកវិញ",
-                    "អធិរាជកំពូលវិលត្រឡប់ពីពិភពងងឹតដើម្បីសងសឹកសត្រូវចាស់។",
-                    "ក្បាច់គុន • Fantasy",
-                    "2026",
-                    "9.4",
-                    210,
-                    15,
-                    "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80",
-                    sample_vid,
-                    0,
-                    now - 300,
-                ),
+                ("រឿង៖ ការសងសឹកនៅថ្ងៃមង្គលការ", "ភាពយន្ត AI សម្រាយជាភាសាខ្មែរច្បាស់ត្រជាក់ភ្នែក — ការសងសឹកដ៏ក្ដៅគគុក។", "សងសឹក • ដ្រាម៉ា", "2026", "9.2", 128, 0, "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&q=80", sample_vid, 1, now),
+                ("រឿង៖ អ្នកព្យាបាលសត្វនាគ ដុតខ្លួនឯងដើម្បីសងសឹក", "គ្រូពេទ្យសត្វនាគអាថ៌កំបាំងប្រើអំណាចភ្លើងក្រហមដើម្បីការពារយុត្តិធម៌។", "ក្បាច់គុន • Fantasy", "2026", "9.0", 95, 5, "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&q=80", sample_vid, 1, now - 100),
+                ("រឿង៖ អាថ៌កំបាំងនៃការឡើងគ្រងរាជ្យ", "សង្គ្រាមដណ្ដើមរាជបល្ល័ង្ក និងល្បិចកលក្នុងព្រះបរមរាជវាំង។", "ប្រវត្តិសាស្ត្រ", "2026", "8.9", 74, 10, "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&q=80", sample_vid, 0, now - 200),
             ]
             conn.executemany(
-                """INSERT INTO movies
-                (title, description, category, year, rating, views, coin_cost, poster_url, video_url, is_featured, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                "INSERT INTO movies (title, description, category, year, rating, views, coin_cost, poster_url, video_url, is_featured, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 samples,
             )
         conn.commit()
 
 
 init_db()
+
+
+def get_setting(key: str, default: str = "") -> str:
+    with get_db() as conn:
+        row = conn.execute("SELECT val FROM settings WHERE key = ?", (key,)).fetchone()
+        return row["val"] if row else default
 
 
 def save_uploaded_file(file_storage, target_dir: Path, prefix: str) -> str:
@@ -200,9 +179,41 @@ def save_uploaded_file(file_storage, target_dir: Path, prefix: str) -> str:
     return fname
 
 
-def check_admin():
-    pwd = request.headers.get("X-Admin-Password") or request.form.get("admin_password") or ""
-    return pwd == ADMIN_PASSWORD
+def is_admin_authed() -> bool:
+    if session.get("is_admin"):
+        return True
+    pwd = request.headers.get("X-Admin-Password") or ""
+    return bool(pwd and pwd == ADMIN_PASSWORD)
+
+
+def notify_telegram(text: str):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return
+    try:
+        data = urllib.parse.urlencode({"chat_id": chat_id, "text": text}).encode("utf-8")
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data)
+        urllib.request.urlopen(req, timeout=5)
+    except Exception:
+        pass
+
+
+def upsert_oauth_user(provider: str, uid: str, name: str, avatar: str = "") -> int:
+    welcome = int(get_setting("welcome_coins", "0") or 0)
+    now = int(time.time())
+    with get_db() as conn:
+        row = conn.execute("SELECT id FROM users WHERE provider = ? AND provider_uid = ?", (provider, uid)).fetchone()
+        if row:
+            conn.execute("UPDATE users SET name = ?, avatar = ? WHERE id = ?", (name, avatar, row["id"]))
+            conn.commit()
+            return row["id"]
+        cur = conn.execute(
+            "INSERT INTO users (provider, provider_uid, name, phone, avatar, coins, created_at) VALUES (?, ?, ?, '', ?, ?, ?)",
+            (provider, uid, name, avatar, welcome, now),
+        )
+        conn.commit()
+        return cur.lastrowid
 
 
 @app.route("/health")
@@ -215,24 +226,24 @@ def index():
     return render_template("index.html")
 
 
-# HTTP Range streaming for uploaded videos so seeking works on iOS/Android/Desktop
+@app.route("/admin")
+def admin_page():
+    return render_template("admin.html")
+
+
 @app.route("/media/videos/<path:filename>")
 def serve_video(filename):
     path = VIDEO_DIR / filename
     if not path.exists():
         return "Not found", 404
-
     file_size = path.stat().st_size
     range_header = request.headers.get("Range")
-    ext = path.suffix.lower()
-    mime = "video/webm" if ext == ".webm" else "video/mp4"
-
+    mime = "video/webm" if path.suffix.lower() == ".webm" else "video/mp4"
     if range_header:
         m = re.search(r"bytes=(\d+)-(\d*)", range_header)
         if m:
             byte1 = int(m.group(1))
-            byte2 = int(m.group(2)) if m.group(2) else file_size - 1
-            byte2 = min(byte2, file_size - 1)
+            byte2 = min(int(m.group(2)) if m.group(2) else file_size - 1, file_size - 1)
             length = byte2 - byte1 + 1
             with open(path, "rb") as f:
                 f.seek(byte1)
@@ -242,7 +253,6 @@ def serve_video(filename):
             rv.headers["Accept-Ranges"] = "bytes"
             rv.headers["Content-Length"] = str(length)
             return rv
-
     return send_from_directory(VIDEO_DIR, filename, mimetype=mime, conditional=True)
 
 
@@ -251,7 +261,6 @@ def serve_poster(filename):
     return send_from_directory(POSTER_DIR, filename)
 
 
-# Live visitor stats
 @app.route("/api/stats", methods=["POST"])
 def api_stats():
     data = request.get_json(silent=True) or {}
@@ -261,10 +270,7 @@ def api_stats():
     with get_db() as conn:
         if is_new:
             conn.execute("UPDATE stats SET val = val + 1 WHERE key = 'total_visits'")
-        conn.execute(
-            "INSERT OR REPLACE INTO active_sessions (sid, last_seen) VALUES (?, ?)",
-            (sid, now),
-        )
+        conn.execute("INSERT OR REPLACE INTO active_sessions (sid, last_seen) VALUES (?, ?)", (sid, now))
         conn.execute("DELETE FROM active_sessions WHERE last_seen < ?", (now - 90,))
         total = conn.execute("SELECT val FROM stats WHERE key = 'total_visits'").fetchone()[0]
         online = conn.execute("SELECT COUNT(*) FROM active_sessions").fetchone()[0]
@@ -272,69 +278,150 @@ def api_stats():
     return jsonify({"total_visits": total, "online_now": max(1, online)})
 
 
-# Public site settings
 @app.route("/api/settings", methods=["GET"])
 def get_settings():
     with get_db() as conn:
         rows = conn.execute("SELECT key, val FROM settings").fetchall()
-    return jsonify({r["key"]: r["val"] for r in rows})
+    data = {r["key"]: r["val"] for r in rows}
+    data["google_enabled"] = bool(os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"))
+    data["facebook_enabled"] = bool(os.environ.get("FACEBOOK_APP_ID") and os.environ.get("FACEBOOK_APP_SECRET"))
+    return jsonify(data)
 
 
-# Auth: Phone OTP + Facebook + Google
-@app.route("/api/auth/send_otp", methods=["POST"])
-def send_otp():
+# --- REAL OAUTH: GOOGLE ---
+@app.route("/auth/google")
+def auth_google():
+    cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    if not cid:
+        return redirect("/?auth_err=google_not_configured")
+    redirect_uri = request.url_root.rstrip("/") + "/auth/google/callback"
+    if redirect_uri.startswith("http://") and "up.railway.app" in redirect_uri:
+        redirect_uri = "https://" + redirect_uri[7:]
+    params = urllib.parse.urlencode({
+        "client_id": cid,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "access_type": "online",
+        "prompt": "select_account",
+    })
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+
+@app.route("/auth/google/callback")
+def auth_google_callback():
+    code = request.args.get("code")
+    if not code:
+        return redirect("/?auth_err=google_cancelled")
+    cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+    redirect_uri = request.url_root.rstrip("/") + "/auth/google/callback"
+    if redirect_uri.startswith("http://") and "up.railway.app" in redirect_uri:
+        redirect_uri = "https://" + redirect_uri[7:]
+
+    try:
+        token_data = urllib.parse.urlencode({
+            "code": code, "client_id": cid, "client_secret": secret,
+            "redirect_uri": redirect_uri, "grant_type": "authorization_code",
+        }).encode("utf-8")
+        req = urllib.request.Request("https://oauth2.googleapis.com/token", data=token_data)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            tok = json.loads(resp.read().decode("utf-8"))
+        ureq = urllib.request.Request(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {tok['access_token']}"},
+        )
+        with urllib.request.urlopen(ureq, timeout=10) as uresp:
+            uinfo = json.loads(uresp.read().decode("utf-8"))
+        uid = upsert_oauth_user("google", str(uinfo["id"]), uinfo.get("name") or uinfo.get("email") or "Google User", uinfo.get("picture", ""))
+        session["user_id"] = uid
+        return redirect("/?login=success")
+    except Exception:
+        return redirect("/?auth_err=google_failed")
+
+
+# --- REAL OAUTH: FACEBOOK ---
+@app.route("/auth/facebook")
+def auth_facebook():
+    app_id = os.environ.get("FACEBOOK_APP_ID", "").strip()
+    if not app_id:
+        return redirect("/?auth_err=facebook_not_configured")
+    redirect_uri = request.url_root.rstrip("/") + "/auth/facebook/callback"
+    if redirect_uri.startswith("http://") and "up.railway.app" in redirect_uri:
+        redirect_uri = "https://" + redirect_uri[7:]
+    params = urllib.parse.urlencode({
+        "client_id": app_id,
+        "redirect_uri": redirect_uri,
+        "scope": "public_profile",
+    })
+    return redirect(f"https://www.facebook.com/v19.0/dialog/oauth?{params}")
+
+
+@app.route("/auth/facebook/callback")
+def auth_facebook_callback():
+    code = request.args.get("code")
+    if not code:
+        return redirect("/?auth_err=facebook_cancelled")
+    app_id = os.environ.get("FACEBOOK_APP_ID", "").strip()
+    secret = os.environ.get("FACEBOOK_APP_SECRET", "").strip()
+    redirect_uri = request.url_root.rstrip("/") + "/auth/facebook/callback"
+    if redirect_uri.startswith("http://") and "up.railway.app" in redirect_uri:
+        redirect_uri = "https://" + redirect_uri[7:]
+
+    try:
+        tparams = urllib.parse.urlencode({
+            "client_id": app_id, "redirect_uri": redirect_uri,
+            "client_secret": secret, "code": code,
+        })
+        with urllib.request.urlopen(f"https://graph.facebook.com/v19.0/oauth/access_token?{tparams}", timeout=10) as resp:
+            tok = json.loads(resp.read().decode("utf-8"))
+        uparams = urllib.parse.urlencode({"fields": "id,name,picture.type(large)", "access_token": tok["access_token"]})
+        with urllib.request.urlopen(f"https://graph.facebook.com/me?{uparams}", timeout=10) as uresp:
+            uinfo = json.loads(uresp.read().decode("utf-8"))
+        pic = (uinfo.get("picture") or {}).get("data", {}).get("url", "")
+        uid = upsert_oauth_user("facebook", str(uinfo["id"]), uinfo.get("name") or "Facebook User", pic)
+        session["user_id"] = uid
+        return redirect("/?login=success")
+    except Exception:
+        return redirect("/?auth_err=facebook_failed")
+
+
+# --- REAL PHONE ACCOUNT (REGISTER + LOGIN WITH PASSWORD) ---
+@app.route("/api/auth/phone", methods=["POST"])
+def auth_phone():
     data = request.get_json(silent=True) or {}
+    mode = data.get("mode", "login")
     phone = re.sub(r"\s+", "", (data.get("phone") or "").strip())
+    password = (data.get("password") or "").strip()
+    name = (data.get("name") or "").strip()
+
     if len(phone) < 8:
         return jsonify({"error": "សូមបញ្ចូលលេខទូរស័ព្ទឱ្យបានត្រឹមត្រូវ!"}), 400
-    code = str(random.randint(100000, 999999))
-    session["pending_phone"] = phone
-    session["pending_otp"] = code
-    return jsonify({"ok": True, "demo_otp": code, "message": f"លេខកូដ OTP របស់អ្នកគឺ: {code}"})
+    if len(password) < 4:
+        return jsonify({"error": "សូមបញ្ចូលលេខសម្ងាត់យ៉ាងតិច 4 ខ្ទង់!"}), 400
 
-
-@app.route("/api/auth/login", methods=["POST"])
-def auth_login():
-    data = request.get_json(silent=True) or {}
-    provider = (data.get("provider") or "").strip().lower()
-    if provider not in ("facebook", "google", "phone"):
-        return jsonify({"error": "Invalid login provider"}), 400
-
-    now = int(time.time())
-    if provider == "phone":
-        phone = re.sub(r"\s+", "", (data.get("phone") or "").strip())
-        otp = (data.get("otp") or "").strip()
-        if not phone or len(phone) < 8:
-            return jsonify({"error": "សូមបញ្ចូលលេខទូរស័ព្ទ!"}), 400
-        expected = session.get("pending_otp")
-        if expected and otp != expected and otp != "123456":
-            return jsonify({"error": "លេខកូដ OTP មិនត្រឹមត្រូវទេ!"}), 400
-        uid = phone
-        name = (data.get("name") or "").strip() or f"User {phone[-4:]}"
-        avatar = ""
-    else:
-        name = (data.get("name") or "").strip() or (
-            "Facebook User" if provider == "facebook" else "Google User"
-        )
-        uid = (data.get("uid") or "").strip() or f"{provider}_{re.sub(r'[^a-zA-Z0-9]', '', name.lower()) or uuid.uuid4().hex[:6]}"
-        phone = ""
-        avatar = (data.get("avatar") or "").strip()
+    pw_hash = hash_pw(password)
+    welcome = int(get_setting("welcome_coins", "0") or 0)
 
     with get_db() as conn:
-        row = conn.execute(
-            "SELECT * FROM users WHERE provider = ? AND provider_uid = ?",
-            (provider, uid),
-        ).fetchone()
-        if row:
-            user_id = row["id"]
-        else:
+        row = conn.execute("SELECT * FROM users WHERE provider = 'phone' AND provider_uid = ?", (phone,)).fetchone()
+        if mode == "register":
+            if row:
+                return jsonify({"error": "លេខទូរស័ព្ទនេះបានចុះឈ្មោះរួចហើយ! សូមចុច ចូលប្រើ (Login)។"}), 400
             cur = conn.execute(
-                "INSERT INTO users (provider, provider_uid, name, phone, avatar, coins, created_at) VALUES (?, ?, ?, ?, ?, 10, ?)",
-                (provider, uid, name, phone, avatar, now),
+                "INSERT INTO users (provider, provider_uid, name, phone, password_hash, avatar, coins, created_at) VALUES ('phone', ?, ?, ?, ?, '', ?, ?)",
+                (phone, name or f"User {phone[-4:]}", phone, pw_hash, welcome, int(time.time())),
             )
-            user_id = cur.lastrowid
             conn.commit()
-        user = dict(conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone())
+            user_id = cur.lastrowid
+        else:
+            if not row:
+                return jsonify({"error": "មិនទាន់មានគណនីនេះទេ! សូមចុច «ចុះឈ្មោះថ្មី» ជាមុនសិន។"}), 404
+            if row["password_hash"] and row["password_hash"] != pw_hash:
+                return jsonify({"error": "លេខសម្ងាត់មិនត្រឹមត្រូវទេ!"}), 403
+            user_id = row["id"]
+
+        user = dict(conn.execute("SELECT id, provider, name, phone, avatar, coins FROM users WHERE id = ?", (user_id,)).fetchone())
 
     session["user_id"] = user_id
     return jsonify({"user": user})
@@ -346,7 +433,7 @@ def auth_me():
     if not uid:
         return jsonify({"user": None})
     with get_db() as conn:
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+        row = conn.execute("SELECT id, provider, name, phone, avatar, coins FROM users WHERE id = ?", (uid,)).fetchone()
     return jsonify({"user": dict(row) if row else None})
 
 
@@ -356,44 +443,27 @@ def auth_logout():
     return jsonify({"ok": True})
 
 
-# Movies List & Interactions
+# --- MOVIES & COINS ---
 @app.route("/api/movies", methods=["GET"])
 def list_movies():
-    q = (request.args.get("q") or "").strip().lower()
-    cat = (request.args.get("category") or "").strip()
     uid = session.get("user_id")
-
     with get_db() as conn:
         rows = conn.execute("SELECT * FROM movies ORDER BY is_featured DESC, id DESC").fetchall()
-        unlocked_ids = set()
-        fav_ids = set()
+        unlocked_ids, fav_ids = set(), set()
         if uid:
-            unlocked_ids = {
-                r["movie_id"]
-                for r in conn.execute("SELECT movie_id FROM unlocked_movies WHERE user_id = ?", (uid,)).fetchall()
-            }
-            fav_ids = {
-                r["movie_id"]
-                for r in conn.execute("SELECT movie_id FROM favorites WHERE user_id = ?", (uid,)).fetchall()
-            }
+            unlocked_ids = {r["movie_id"] for r in conn.execute("SELECT movie_id FROM unlocked_movies WHERE user_id = ?", (uid,)).fetchall()}
+            fav_ids = {r["movie_id"] for r in conn.execute("SELECT movie_id FROM favorites WHERE user_id = ?", (uid,)).fetchall()}
 
-    movies = []
-    categories = set()
+    movies, categories = [], set()
     for r in rows:
         m = dict(r)
         if m["category"]:
             categories.add(m["category"])
-        if q and q not in m["title"].lower() and q not in m["description"].lower() and q not in m["category"].lower():
-            continue
-        if cat and cat != "all" and m["category"] != cat:
-            continue
         m["unlocked"] = (m["coin_cost"] == 0) or (m["id"] in unlocked_ids)
         m["is_favorite"] = m["id"] in fav_ids
-        # Hide raw video_url if locked so users must unlock with coins first
         if not m["unlocked"]:
             m["video_url"] = ""
         movies.append(m)
-
     return jsonify({"movies": movies, "categories": sorted(categories)})
 
 
@@ -402,37 +472,21 @@ def unlock_movie(movie_id):
     uid = session.get("user_id")
     if not uid:
         return jsonify({"error": "សូមចូលគណនី (Login) ជាមុនសិន!", "need_login": True}), 401
-
     with get_db() as conn:
         movie = conn.execute("SELECT * FROM movies WHERE id = ?", (movie_id,)).fetchone()
         if not movie:
             return jsonify({"error": "រកមិនឃើញរឿងនេះទេ!"}), 404
-
-        already = conn.execute(
-            "SELECT 1 FROM unlocked_movies WHERE user_id = ? AND movie_id = ?",
-            (uid, movie_id),
-        ).fetchone()
+        already = conn.execute("SELECT 1 FROM unlocked_movies WHERE user_id = ? AND movie_id = ?", (uid, movie_id)).fetchone()
         user = conn.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
         if already or movie["coin_cost"] == 0:
             return jsonify({"ok": True, "coins": user["coins"], "video_url": movie["video_url"]})
-
         cost = int(movie["coin_cost"])
         if user["coins"] < cost:
-            return jsonify({
-                "error": f"កាក់របស់អ្នកមិនគ្រប់គ្រាន់ទេ (ត្រូវការ {cost} កាក់)! សូមបញ្ចូលកាក់បន្ថែម។",
-                "need_topup": True,
-                "required": cost,
-                "balance": user["coins"],
-            }), 402
-
+            return jsonify({"error": f"កាក់មិនគ្រប់គ្រាន់ (ត្រូវការ {cost} កាក់)! សូមបញ្ចូលកាក់តាម QR។", "need_topup": True}), 402
         new_balance = user["coins"] - cost
         conn.execute("UPDATE users SET coins = ? WHERE id = ?", (new_balance, uid))
-        conn.execute(
-            "INSERT OR IGNORE INTO unlocked_movies (user_id, movie_id, unlocked_at) VALUES (?, ?, ?)",
-            (uid, movie_id, int(time.time())),
-        )
+        conn.execute("INSERT OR IGNORE INTO unlocked_movies (user_id, movie_id, unlocked_at) VALUES (?, ?, ?)", (uid, movie_id, int(time.time())))
         conn.commit()
-
     return jsonify({"ok": True, "coins": new_balance, "video_url": movie["video_url"]})
 
 
@@ -449,55 +503,45 @@ def toggle_favorite(movie_id):
     uid = session.get("user_id")
     if not uid:
         return jsonify({"error": "សូមចូលគណនីជាមុនសិន!", "need_login": True}), 401
-
     with get_db() as conn:
-        exists = conn.execute(
-            "SELECT 1 FROM favorites WHERE user_id = ? AND movie_id = ?",
-            (uid, movie_id),
-        ).fetchone()
+        exists = conn.execute("SELECT 1 FROM favorites WHERE user_id = ? AND movie_id = ?", (uid, movie_id)).fetchone()
         if exists:
             conn.execute("DELETE FROM favorites WHERE user_id = ? AND movie_id = ?", (uid, movie_id))
             fav = False
         else:
-            conn.execute(
-                "INSERT INTO favorites (user_id, movie_id, created_at) VALUES (?, ?, ?)",
-                (uid, movie_id, int(time.time())),
-            )
+            conn.execute("INSERT INTO favorites (user_id, movie_id, created_at) VALUES (?, ?, ?)", (uid, movie_id, int(time.time())))
             fav = True
         conn.commit()
     return jsonify({"ok": True, "is_favorite": fav})
 
 
-# Top-up Coins
+# --- TOP-UP (PENDING UNTIL ADMIN APPROVES) ---
 @app.route("/api/topup", methods=["POST"])
 def create_topup():
     uid = session.get("user_id")
     if not uid:
         return jsonify({"error": "សូមចូលគណនីជាមុនសិន!", "need_login": True}), 401
-
     amount_usd = float(request.form.get("amount_usd") or 1)
     coins = int(request.form.get("coins") or 100)
-    method = (request.form.get("payment_method") or "ABA KHQR").strip()
+    method = (request.form.get("payment_method") or "QR Payment").strip()
     ref_code = (request.form.get("ref_code") or "").strip()
 
-    receipt_file = request.files.get("receipt")
     receipt_url = ""
-    if receipt_file and receipt_file.filename:
-        saved = save_uploaded_file(receipt_file, POSTER_DIR, "receipt")
+    if "receipt" in request.files and request.files["receipt"].filename:
+        saved = save_uploaded_file(request.files["receipt"], POSTER_DIR, "receipt")
         if saved:
             receipt_url = f"/media/posters/{saved}"
 
     with get_db() as conn:
         user = conn.execute("SELECT name FROM users WHERE id = ?", (uid,)).fetchone()
         conn.execute(
-            """INSERT INTO topup_requests
-            (user_id, user_name, amount_usd, coins, payment_method, ref_code, receipt_url, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)""",
+            "INSERT INTO topup_requests (user_id, user_name, amount_usd, coins, payment_method, ref_code, receipt_url, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
             (uid, user["name"], amount_usd, coins, method, ref_code, receipt_url, int(time.time())),
         )
         conn.commit()
 
-    return jsonify({"ok": True, "message": "បានផ្ញើសំណើបញ្ចូលកាក់! Admin នឹងពិនិត្យ និងបន្ថែមកាក់ជូនភ្លាម។"})
+    notify_telegram(f"💰 សំណើបញ្ចូលកាក់ថ្មី!\n👤 អ្នកប្រើ: {user['name']}\n💵 ចំនួន: ${amount_usd} -> {coins} កាក់\n🏦 វិធី: {method}\n🔖 Ref: {ref_code or '-'}\nសូមចូល /admin ដើម្បីអនុម័ត!")
+    return jsonify({"ok": True, "message": "បានផ្ញើសំណើរួចរាល់! កាក់នឹងចូលគណនីភ្លាមពេល Admin ពិនិត្យលុយចូល និងចុចអនុញ្ញាត។"})
 
 
 @app.route("/api/topup/history", methods=["GET"])
@@ -506,27 +550,29 @@ def topup_history():
     if not uid:
         return jsonify({"requests": []})
     with get_db() as conn:
-        rows = conn.execute(
-            "SELECT * FROM topup_requests WHERE user_id = ? ORDER BY id DESC LIMIT 20",
-            (uid,),
-        ).fetchall()
+        rows = conn.execute("SELECT * FROM topup_requests WHERE user_id = ? ORDER BY id DESC LIMIT 15", (uid,)).fetchall()
     return jsonify({"requests": [dict(r) for r in rows]})
 
 
-# Admin Endpoints
-@app.route("/api/admin/verify", methods=["POST"])
-def admin_verify():
+# --- PRIVATE ADMIN APIs (/admin) ---
+@app.route("/api/admin/session", methods=["GET", "POST", "DELETE"])
+def admin_session():
+    if request.method == "GET":
+        return jsonify({"authenticated": bool(session.get("is_admin"))})
+    if request.method == "DELETE":
+        session.pop("is_admin", None)
+        return jsonify({"ok": True})
     data = request.get_json(silent=True) or {}
     if (data.get("password") or "") == ADMIN_PASSWORD:
+        session["is_admin"] = True
         return jsonify({"ok": True})
     return jsonify({"error": "លេខសម្ងាត់ Admin មិនត្រឹមត្រូវទេ!"}), 403
 
 
 @app.route("/api/admin/movies", methods=["GET", "POST"])
 def admin_movies():
-    if not check_admin():
+    if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
-
     if request.method == "GET":
         with get_db() as conn:
             rows = conn.execute("SELECT * FROM movies ORDER BY id DESC").fetchall()
@@ -535,7 +581,6 @@ def admin_movies():
     title = (request.form.get("title") or "").strip()
     if not title:
         return jsonify({"error": "សូមបញ្ចូលចំណងជើងរឿង!"}), 400
-
     description = (request.form.get("description") or "").strip()
     category = (request.form.get("category") or "រឿងថ្មីៗ").strip()
     year = (request.form.get("year") or "2026").strip()
@@ -556,43 +601,36 @@ def admin_movies():
             video_url = f"/media/videos/{fname}"
 
     if not video_url:
-        return jsonify({"error": "សូម Upload ឯកសារវីដេអូ ឬដាក់តំណភ្ជាប់វីដេអូ!"}), 400
+        return jsonify({"error": "សូម Upload វីដេអូ ឬដាក់តំណភ្ជាប់វីដេអូ!"}), 400
 
     with get_db() as conn:
         cur = conn.execute(
-            """INSERT INTO movies
-            (title, description, category, year, rating, views, coin_cost, poster_url, video_url, is_featured, created_at)
-            VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)""",
+            "INSERT INTO movies (title, description, category, year, rating, views, coin_cost, poster_url, video_url, is_featured, created_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)",
             (title, description, category, year, rating, coin_cost, poster_url, video_url, is_featured, int(time.time())),
         )
         conn.commit()
-        new_id = cur.lastrowid
-
-    return jsonify({"ok": True, "id": new_id})
+    return jsonify({"ok": True, "id": cur.lastrowid})
 
 
 @app.route("/api/admin/movies/<int:movie_id>", methods=["PUT", "DELETE"])
 def admin_movie_detail(movie_id):
-    if not check_admin():
+    if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
-
     with get_db() as conn:
         if request.method == "DELETE":
             conn.execute("DELETE FROM movies WHERE id = ?", (movie_id,))
             conn.commit()
             return jsonify({"ok": True})
-
-        title = (request.form.get("title") or "").strip()
+        existing = conn.execute("SELECT * FROM movies WHERE id = ?", (movie_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Not found"}), 404
+        title = (request.form.get("title") or existing["title"]).strip()
         description = (request.form.get("description") or "").strip()
         category = (request.form.get("category") or "រឿងថ្មីៗ").strip()
         year = (request.form.get("year") or "2026").strip()
         rating = (request.form.get("rating") or "9.0").strip()
         coin_cost = max(0, int(request.form.get("coin_cost") or 0))
         is_featured = 1 if request.form.get("is_featured") in ("1", "true", "on") else 0
-
-        existing = conn.execute("SELECT * FROM movies WHERE id = ?", (movie_id,)).fetchone()
-        if not existing:
-            return jsonify({"error": "Not found"}), 404
 
         poster_url = (request.form.get("poster_url") or existing["poster_url"]).strip()
         if "poster_file" in request.files and request.files["poster_file"].filename:
@@ -607,10 +645,8 @@ def admin_movie_detail(movie_id):
                 video_url = f"/media/videos/{fname}"
 
         conn.execute(
-            """UPDATE movies
-            SET title = ?, description = ?, category = ?, year = ?, rating = ?, coin_cost = ?, poster_url = ?, video_url = ?, is_featured = ?
-            WHERE id = ?""",
-            (title or existing["title"], description, category, year, rating, coin_cost, poster_url, video_url, is_featured, movie_id),
+            "UPDATE movies SET title=?, description=?, category=?, year=?, rating=?, coin_cost=?, poster_url=?, video_url=?, is_featured=? WHERE id=?",
+            (title, description, category, year, rating, coin_cost, poster_url, video_url, is_featured, movie_id),
         )
         conn.commit()
     return jsonify({"ok": True})
@@ -618,45 +654,36 @@ def admin_movie_detail(movie_id):
 
 @app.route("/api/admin/topups", methods=["GET"])
 def admin_topups():
-    if not check_admin():
+    if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
     with get_db() as conn:
-        rows = conn.execute("SELECT * FROM topup_requests ORDER BY id DESC LIMIT 50").fetchall()
-        users = conn.execute("SELECT id, name, provider, phone, coins FROM users ORDER BY id DESC LIMIT 50").fetchall()
-    return jsonify({
-        "requests": [dict(r) for r in rows],
-        "users": [dict(u) for u in users],
-    })
+        rows = conn.execute("SELECT * FROM topup_requests ORDER BY id DESC LIMIT 60").fetchall()
+        users = conn.execute("SELECT id, name, provider, phone, coins FROM users ORDER BY id DESC LIMIT 60").fetchall()
+    return jsonify({"requests": [dict(r) for r in rows], "users": [dict(u) for u in users]})
 
 
 @app.route("/api/admin/topups/<int:req_id>/<action>", methods=["POST"])
 def admin_topup_action(req_id, action):
-    if not check_admin():
+    if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
     if action not in ("approve", "reject"):
         return jsonify({"error": "Invalid action"}), 400
-
     with get_db() as conn:
         req_row = conn.execute("SELECT * FROM topup_requests WHERE id = ?", (req_id,)).fetchone()
         if not req_row:
             return jsonify({"error": "Not found"}), 404
         if req_row["status"] != "pending":
             return jsonify({"error": "សំណើនេះត្រូវបានដោះស្រាយរួចហើយ!"}), 400
-
-        new_status = "approved" if action == "approve" else "rejected"
-        conn.execute("UPDATE topup_requests SET status = ? WHERE id = ?", (new_status, req_id))
+        conn.execute("UPDATE topup_requests SET status = ? WHERE id = ?", ("approved" if action == "approve" else "rejected", req_id))
         if action == "approve":
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE id = ?",
-                (req_row["coins"], req_row["user_id"]),
-            )
+            conn.execute("UPDATE users SET coins = coins + ? WHERE id = ?", (req_row["coins"], req_row["user_id"]))
         conn.commit()
     return jsonify({"ok": True})
 
 
 @app.route("/api/admin/users/<int:user_id>/coins", methods=["POST"])
 def admin_add_coins(user_id):
-    if not check_admin():
+    if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
     data = request.get_json(silent=True) or {}
     delta = int(data.get("coins") or 0)
@@ -668,24 +695,18 @@ def admin_add_coins(user_id):
 
 @app.route("/api/admin/settings", methods=["POST"])
 def admin_save_settings():
-    if not check_admin():
+    if not is_admin_authed():
         return jsonify({"error": "Unauthorized"}), 403
-    sponsor_text = (request.form.get("sponsor_text") or "").strip()
-    payment_note = (request.form.get("payment_note") or "").strip()
-    khqr_url = (request.form.get("khqr_url") or "").strip()
-
-    if "khqr_file" in request.files and request.files["khqr_file"].filename:
-        fname = save_uploaded_file(request.files["khqr_file"], POSTER_DIR, "khqr")
-        if fname:
-            khqr_url = f"/media/posters/{fname}"
-
+    fields = ["site_name", "hero_title", "hero_subtitle", "sponsor_text", "payment_note", "welcome_coins", "packages_json", "khqr_url"]
     with get_db() as conn:
-        if sponsor_text:
-            conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES ('sponsor_text', ?)", (sponsor_text,))
-        if payment_note:
-            conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES ('payment_note', ?)", (payment_note,))
-        if khqr_url:
-            conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES ('khqr_url', ?)", (khqr_url,))
+        for k in fields:
+            val = request.form.get(k)
+            if val is not None and val.strip() != "":
+                conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES (?, ?)", (k, val.strip()))
+        if "khqr_file" in request.files and request.files["khqr_file"].filename:
+            fname = save_uploaded_file(request.files["khqr_file"], POSTER_DIR, "khqr")
+            if fname:
+                conn.execute("INSERT OR REPLACE INTO settings (key, val) VALUES ('khqr_url', ?)", (f"/media/posters/{fname}",))
         conn.commit()
     return jsonify({"ok": True})
 

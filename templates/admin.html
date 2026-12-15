@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="km" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — NIT FILM AI</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Khmer:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #070305;
+      color: #f8fafc;
+      font-family: 'Noto Sans Khmer', 'Inter', sans-serif;
+    }
+    .card-box {
+      background: rgba(18, 9, 13, 0.94);
+      border: 1px solid rgba(255, 30, 56, 0.3);
+      border-radius: 1rem;
+    }
+    .btn-red {
+      background: linear-gradient(135deg, #ff1e38, #b8001f);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-red:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-red:active { transform: scale(0.96); }
+    .inp {
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 30, 56, 0.3);
+      border-radius: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      color: #fff;
+      font-size: 0.85rem;
+      outline: none;
+      width: 100%;
+    }
+    .inp:focus { border-color: #ff1e38; }
+  </style>
+</head>
+<body class="p-4 sm:p-6">
+  <div class="max-w-4xl mx-auto space-y-5">
+
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center font-black">A</div>
+        <div>
+          <h1 class="text-lg font-extrabold">Admin Dashboard <span class="text-red-500">NIT FILM AI</span></h1>
+          <p class="text-[11px] text-zinc-400">មានតែអ្នកកាន់លេខសម្ងាត់ Admin ប៉ុណ្ណោះទើបចូលបាន</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15">ទៅវេបសាយ</a>
+        <button id="adminLogoutBtn" onclick="adminLogout()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600/25 text-red-400">ចាកចេញ</button>
+      </div>
+    </header>
+
+    <!-- Login Gate -->
+    <section id="adminGate" class="card-box p-6 max-w-md mx-auto space-y-4 mt-10">
+      <h2 class="text-base font-extrabold text-center">ចូលគ្រប់គ្រងប្រព័ន្ធ (Admin Only)</h2>
+      <input id="adminPwdInput" type="password" placeholder="បញ្ចូលលេខសម្ងាត់ Admin..." class="inp" onkeydown="if(event.key==='Enter') verifyAdmin()" />
+      <button onclick="verifyAdmin()" class="btn-red w-full py-2.5 rounded-xl text-sm font-bold text-white">ចូលប្រើ Admin</button>
+      <p id="gateErr" class="hidden text-xs text-red-400 text-center font-semibold"></p>
+    </section>
+
+    <!-- Main Admin Workspace -->
+    <section id="adminWorkspace" class="hidden space-y-5">
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchTab('upload')" class="atab px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white">+ Upload / កែរឿង</button>
+        <button onclick="switchTab('list')" class="atab px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-zinc-300">បញ្ជីរឿង</button>
+        <button onclick="switchTab('topups')" class="atab px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-zinc-300">សំណើដាក់លុយ &amp; កាក់</button>
+        <button onclick="switchTab('settings')" class="atab px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-zinc-300">កែវេបសាយ &amp; ដាក់ QR</button>
+      </div>
+
+      <!-- Tab 1: Upload / Edit Movie -->
+      <form id="tab-upload" class="apanel card-box p-5 space-y-3">
+        <input type="hidden" id="editMovieId" value="" />
+        <h3 id="formHeading" class="text-sm font-extrabold text-red-400">+ បន្ថែមរឿងថ្មី</h3>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <input id="amTitle" type="text" required placeholder="ចំណងជើងរឿង..." class="inp" />
+          <input id="amCategory" type="text" placeholder="ប្រភេទ (ឧ. ក្បាច់គុន • Fantasy)" class="inp" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="text-[11px] text-zinc-400">ចំនួនកាក់</label>
+            <input id="amCoins" type="number" min="0" value="5" class="inp mt-1" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400">ឆ្នាំ</label>
+            <input id="amYear" type="text" value="2026" class="inp mt-1" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400">ពិន្ទុ</label>
+            <input id="amRating" type="text" value="9.0" class="inp mt-1" />
+          </div>
+        </div>
+        <textarea id="amDesc" rows="2" placeholder="សាច់រឿងសង្ខេប..." class="inp"></textarea>
+        <div class="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-zinc-300">រូប Poster (Upload ឬ Link):</label>
+            <input id="amPosterFile" type="file" accept="image/*" class="block w-full text-xs text-zinc-400" />
+            <input id="amPosterUrl" type="url" placeholder="https://... (Poster URL)" class="inp" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-zinc-300">វីដេអូ MP4 (Upload ឬ Link):</label>
+            <input id="amVideoFile" type="file" accept="video/*" class="block w-full text-xs text-zinc-400" />
+            <input id="amVideoUrl" type="url" placeholder="https://... (Video MP4 URL)" class="inp" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <label class="flex items-center gap-2 text-xs text-zinc-300">
+            <input id="amFeatured" type="checkbox" class="accent-red-600" /> ដាក់ជារឿងពិសេស (Featured)
+          </label>
+          <div class="flex gap-2">
+            <button type="button" onclick="resetMovieForm()" class="px-4 py-2 rounded-xl text-xs bg-white/10">សម្អាត</button>
+            <button type="submit" id="amSubmitBtn" class="btn-red px-5 py-2 rounded-xl text-xs font-bold text-white">បង្ហោះរឿង</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Tab 2: Movie List -->
+      <div id="tab-list" class="apanel hidden card-box p-5 space-y-2.5"></div>
+
+      <!-- Tab 3: Top-Ups & Users -->
+      <div id="tab-topups" class="apanel hidden card-box p-5 space-y-4"></div>
+
+      <!-- Tab 4: Full Website & QR Settings -->
+      <form id="tab-settings" class="apanel hidden card-box p-5 space-y-3">
+        <h3 class="text-sm font-extrabold text-red-400">កែទិន្នន័យវេបសាយ និង ដាក់ QR បង់ប្រាក់របស់អ្នក</h3>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-zinc-400">ឈ្មោះវេបសាយ (Website Name)</label>
+            <input id="setSiteName" type="text" class="inp mt-1" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400">កាក់ស្វាគមន៍ពេលចុះឈ្មោះថ្មី</label>
+            <input id="setWelcomeCoins" type="number" min="0" class="inp mt-1" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400">ចំណងជើងធំ (Hero Title)</label>
+          <input id="setHeroTitle" type="text" class="inp mt-1" />
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400">អក្សរក្រោមចំណងជើង (Hero Subtitle)</label>
+          <input id="setHeroSub" type="text" class="inp mt-1" />
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400">អក្សរ Sponsor រត់ខាងលើ</label>
+          <input id="setSponsor" type="text" class="inp mt-1" />
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400">សារណែនាំកន្លែងបង់ប្រាក់ / កុងធនាគារ</label>
+          <input id="setPayNote" type="text" class="inp mt-1" />
+        </div>
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+          <label class="text-xs font-bold text-amber-300">រូបភាព QR ធនាគាររបស់អ្នក (ABA / Wing / ACLEDA KHQR):</label>
+          <div class="flex items-center gap-4">
+            <img id="previewKhqr" src="" class="hidden w-24 h-24 rounded-xl bg-white p-1 object-contain" />
+            <div class="flex-1 space-y-1.5">
+              <input id="setKhqrFile" type="file" accept="image/*" class="block w-full text-xs text-zinc-300" />
+              <input id="setKhqrUrl" type="url" placeholder="ឬដាក់ Link រូបភាព QR..." class="inp" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400">កញ្ចប់លុយ &amp; កាក់ (JSON: [{"usd":1,"coins":100}, ...])</label>
+          <input id="setPackages" type="text" class="inp mt-1 font-mono text-xs" />
+        </div>
+        <button type="submit" class="btn-red px-6 py-2.5 rounded-xl text-xs font-bold text-white">រក្សាទុកការកំណត់ទាំងអស់</button>
+      </form>
+    </section>
+
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xl"></div>
+
+  <script>
+    function toast(msg, err = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-xl ${err ? 'bg-red-600' : 'bg-emerald-600'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    async function checkSession() {
+      const res = await fetch('/api/admin/session');
+      const d = await res.json();
+      if (d.authenticated) enterWorkspace();
+    }
+
+    async function verifyAdmin() {
+      const password = document.getElementById('adminPwdInput').value;
+      const res = await fetch('/api/admin/session', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      if (res.ok) {
+        enterWorkspace();
+      } else {
+        const d = await res.json();
+        const g = document.getElementById('gateErr');
+        g.textContent = d.error; g.classList.remove('hidden');
+      }
+    }
+
+    async function adminLogout() {
+      await fetch('/api/admin/session', { method: 'DELETE' });
+      location.reload();
+    }
+
+    function enterWorkspace() {
+      document.getElementById('adminGate').classList.add('hidden');
+      document.getElementById('adminWorkspace').classList.remove('hidden');
+      document.getElementById('adminLogoutBtn').classList.remove('hidden');
+      loadData();
+    }
+
+    function switchTab(t) {
+      document.querySelectorAll('.apanel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + t).classList.remove('hidden');
+      document.querySelectorAll('.atab').forEach((b, i) => {
+        const keys = ['upload', 'list', 'topups', 'settings'];
+        b.className = `atab px-4 py-2 rounded-xl text-xs font-bold ${keys[i] === t ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
+      });
+      if (t === 'list' || t === 'topups') loadData();
+    }
+
+    async function loadData() {
+      const [mRes, tRes, sRes] = await Promise.all([
+        fetch('/api/admin/movies'),
+        fetch('/api/admin/topups'),
+        fetch('/api/settings')
+      ]);
+      const mData = await mRes.json();
+      const tData = await tRes.json();
+      const s = await sRes.json();
+
+      document.getElementById('tab-list').innerHTML = (mData.movies || []).map(m => `
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-bold text-white">${m.title}</div>
+            <div class="text-zinc-400">🪙 ${m.coin_cost} កាក់ • ${m.category} • 👁 ${m.views}</div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick='editMovie(${JSON.stringify(m).replace(/'/g, "\\'")})' class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">កែ</button>
+            <button onclick="deleteMovie(${m.id})" class="px-3 py-1 rounded-lg bg-red-600/25 text-red-400 font-bold">លុប</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-zinc-500">មិនទាន់មានរឿង</p>';
+
+      const reqHtml = (tData.requests || []).map(r => `
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-3">
+            ${r.receipt_url ? `<a href="${r.receipt_url}" target="_blank"><img src="${r.receipt_url}" class="w-12 h-12 rounded-lg object-cover border border-white/20" /></a>` : ''}
+            <div>
+              <div class="font-bold text-white">${r.user_name} — 🪙 ${r.coins} កាក់ ($${r.amount_usd})</div>
+              <div class="text-zinc-400">${r.payment_method} • Ref: <strong class="text-white">${r.ref_code || '-'}</strong> • <span class="${r.status==='approved'?'text-emerald-400':r.status==='rejected'?'text-red-400':'text-amber-400'}">${r.status}</span></div>
+            </div>
+          </div>
+          ${r.status === 'pending' ? `
+            <div class="flex gap-2">
+              <button onclick="topupAction(${r.id}, 'approve')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">✓ អនុញ្ញាតកាក់</button>
+              <button onclick="topupAction(${r.id}, 'reject')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-bold">✕ បដិសេធ</button>
+            </div>` : ''}
+        </div>
+      `).join('');
+
+      const userHtml = (tData.users || []).map(u => `
+        <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-xs">
+          <span>${u.name} (${u.provider}${u.phone ? ' • ' + u.phone : ''}) — <strong class="text-amber-400">🪙 ${u.coins}</strong></span>
+          <div class="flex gap-1.5">
+            <button onclick="adjCoins(${u.id}, 100)" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 text-emerald-300 font-bold">+100</button>
+            <button onclick="adjCoins(${u.id}, -50)" class="px-2.5 py-1 rounded-lg bg-red-600/30 text-red-300 font-bold">-50</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('tab-topups').innerHTML = `<h3 class="text-sm font-extrabold text-amber-400">សំណើដាក់លុយតាម QR (ចុចអនុញ្ញាតដើម្បីបូកកាក់)</h3>${reqHtml || '<p class="text-xs text-zinc-500">មិនទាន់មានសំណើ</p>'}<h3 class="text-sm font-extrabold text-zinc-300 pt-2">គណនីអ្នកប្រើប្រាស់</h3>${userHtml}`;
+
+      document.getElementById('setSiteName').value = s.site_name || 'NIT FILM AI';
+      document.getElementById('setWelcomeCoins').value = s.welcome_coins || '0';
+      document.getElementById('setHeroTitle').value = s.hero_title || '';
+      document.getElementById('setHeroSub').value = s.hero_subtitle || '';
+      document.getElementById('setSponsor').value = s.sponsor_text || '';
+      document.getElementById('setPayNote').value = s.payment_note || '';
+      document.getElementById('setPackages').value = s.packages_json || '';
+      document.getElementById('setKhqrUrl').value = s.khqr_url || '';
+      if (s.khqr_url) {
+        const img = document.getElementById('previewKhqr');
+        img.src = s.khqr_url; img.classList.remove('hidden');
+      }
+    }
+
+    function resetMovieForm() {
+      document.getElementById('editMovieId').value = '';
+      document.getElementById('tab-upload').reset();
+      document.getElementById('formHeading').textContent = '+ បន្ថែមរឿងថ្មី';
+      document.getElementById('amSubmitBtn').textContent = 'បង្ហោះរឿង';
+    }
+
+    function editMovie(m) {
+      switchTab('upload');
+      document.getElementById('editMovieId').value = m.id;
+      document.getElementById('formHeading').textContent = 'កែសម្រួលរឿង #' + m.id;
+      document.getElementById('amTitle').value = m.title;
+      document.getElementById('amCategory').value = m.category;
+      document.getElementById('amCoins').value = m.coin_cost;
+      document.getElementById('amYear').value = m.year;
+      document.getElementById('amRating').value = m.rating;
+      document.getElementById('amDesc').value = m.description;
+      document.getElementById('amPosterUrl').value = m.poster_url;
+      document.getElementById('amVideoUrl').value = m.video_url;
+      document.getElementById('amFeatured').checked = !!m.is_featured;
+      document.getElementById('amSubmitBtn').textContent = 'រក្សាទុកការកែ';
+    }
+
+    document.getElementById('tab-upload').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editMovieId').value;
+      const fd = new FormData();
+      fd.append('title', document.getElementById('amTitle').value.trim());
+      fd.append('category', document.getElementById('amCategory').value.trim() || 'រឿងថ្មីៗ');
+      fd.append('coin_cost', document.getElementById('amCoins').value || 0);
+      fd.append('year', document.getElementById('amYear').value.trim() || '2026');
+      fd.append('rating', document.getElementById('amRating').value.trim() || '9.0');
+      fd.append('description', document.getElementById('amDesc').value.trim());
+      fd.append('poster_url', document.getElementById('amPosterUrl').value.trim());
+      fd.append('video_url', document.getElementById('amVideoUrl').value.trim());
+      if (document.getElementById('amFeatured').checked) fd.append('is_featured', '1');
+      if (document.getElementById('amPosterFile').files[0]) fd.append('poster_file', document.getElementById('amPosterFile').files[0]);
+      if (document.getElementById('amVideoFile').files[0]) fd.append('video_file', document.getElementById('amVideoFile').files[0]);
+
+      const btn = document.getElementById('amSubmitBtn');
+      btn.disabled = true; btn.textContent = 'កំពុង Upload...';
+      const res = await fetch(id ? `/api/admin/movies/${id}` : '/api/admin/movies', { method: id ? 'PUT' : 'POST', body: fd });
+      btn.disabled = false;
+      if (res.ok) {
+        toast(id ? 'បានកែសម្រួលរឿង!' : 'បានបង្ហោះរឿងថ្មី!');
+        resetMovieForm();
+        loadData();
+      } else {
+        const d = await res.json();
+        toast(d.error || 'Error', true);
+      }
+    });
+
+    async function deleteMovie(id) {
+      if (!confirm('លុបរឿងនេះមែនទេ?')) return;
+      await fetch(`/api/admin/movies/${id}`, { method: 'DELETE' });
+      loadData();
+    }
+
+    async function topupAction(id, action) {
+      const res = await fetch(`/api/admin/topups/${id}/${action}`, { method: 'POST' });
+      if (res.ok) { toast('បានដោះស្រាយសំណើ!'); loadData(); }
+    }
+
+    async function adjCoins(uid, coins) {
+      await fetch(`/api/admin/users/${uid}/coins`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coins })
+      });
+      toast('បានកែចំនួនកាក់!'); loadData();
+    }
+
+    document.getElementById('tab-settings').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append('site_name', document.getElementById('setSiteName').value.trim());
+      fd.append('welcome_coins', document.getElementById('setWelcomeCoins').value.trim());
+      fd.append('hero_title', document.getElementById('setHeroTitle').value.trim());
+      fd.append('hero_subtitle', document.getElementById('setHeroSub').value.trim());
+      fd.append('sponsor_text', document.getElementById('setSponsor').value.trim());
+      fd.append('payment_note', document.getElementById('setPayNote').value.trim());
+      fd.append('packages_json', document.getElementById('setPackages').value.trim());
+      fd.append('khqr_url', document.getElementById('setKhqrUrl').value.trim());
+      if (document.getElementById('setKhqrFile').files[0]) fd.append('khqr_file', document.getElementById('setKhqrFile').files[0]);
+      await fetch('/api/admin/settings', { method: 'POST', body: fd });
+      toast('បានរក្សាទុកការកំណត់វេបសាយ!'); loadData();
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>

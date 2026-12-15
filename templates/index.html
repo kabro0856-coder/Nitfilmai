@@ -11,201 +11,81 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --red-core: #ff1e38;
       --bg-dark: #070305;
       --card-bg: rgba(16, 8, 11, 0.9);
       --text-main: #f8fafc;
-      --text-muted: #a1a1aa;
       --surface-border: rgba(255, 30, 56, 0.25);
       --input-bg: rgba(0, 0, 0, 0.72);
     }
-
     html.light {
       --bg-dark: #f8fafc;
       --card-bg: rgba(255, 255, 255, 0.95);
       --text-main: #0f172a;
-      --text-muted: #475569;
       --surface-border: rgba(225, 29, 72, 0.25);
       --input-bg: rgba(241, 245, 249, 0.95);
     }
-
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      font-family: 'Noto Sans Khmer', 'Inter', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
-      padding-bottom: 76px;
-      transition: background-color 0.3s ease, color 0.3s ease;
+      margin: 0; min-height: 100vh; background-color: var(--bg-dark); color: var(--text-main);
+      font-family: 'Noto Sans Khmer', 'Inter', system-ui, sans-serif;
+      overflow-x: hidden; padding-bottom: 78px; transition: background-color 0.3s ease, color 0.3s ease;
     }
-
-    #lightning-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
+    #lightning-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
     .bg-vignette {
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
       background:
         radial-gradient(circle at 50% 15%, rgba(255, 30, 56, 0.16), transparent 55%),
         radial-gradient(circle at 15% 85%, rgba(180, 0, 30, 0.12), transparent 45%),
         radial-gradient(circle at 85% 80%, rgba(255, 45, 70, 0.1), transparent 45%);
-      z-index: 1;
-      pointer-events: none;
     }
-
-    @keyframes spinCW {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
-    @keyframes spinCCW {
-      0% { transform: rotate(360deg); }
-      100% { transform: rotate(0deg); }
-    }
-
-    .neon-border-box {
-      position: relative;
-      border-radius: 1.25rem;
-      padding: 1.5px;
-      overflow: hidden;
-      background: rgba(255, 30, 56, 0.22);
-    }
-
+    @keyframes spinCW { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .neon-border-box { position: relative; border-radius: 1.25rem; padding: 1.5px; overflow: hidden; background: rgba(255, 30, 56, 0.22); }
     .neon-border-box::before {
-      content: "";
-      position: absolute;
-      inset: -120%;
+      content: ""; position: absolute; inset: -120%;
       background: conic-gradient(from 0deg, transparent 240deg, #ff1e38 295deg, #ff8a96 325deg, #ff1e38 355deg, transparent 360deg);
-      animation: spinCW 4.5s linear infinite;
-      z-index: 0;
+      animation: spinCW 4.5s linear infinite; z-index: 0;
     }
+    .neon-border-inner { position: relative; z-index: 1; border-radius: calc(1.25rem - 1.5px); background: var(--card-bg); backdrop-filter: blur(16px); }
 
-    .neon-border-inner {
-      position: relative;
-      z-index: 1;
-      border-radius: calc(1.25rem - 1.5px);
-      background: var(--card-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
+    .fx-btn { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease; }
+    .fx-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 22px -4px rgba(255, 30, 56, 0.45); }
+    .fx-btn:active { transform: scale(0.95); }
+    .btn-red-lightning { background: linear-gradient(135deg, #ff1e38 0%, #b8001f 100%); box-shadow: 0 6px 20px -4px rgba(255, 30, 56, 0.55); }
 
-    /* Tactile Hover & Click Micro-Animations on Cards & Buttons */
-    .fx-btn {
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease, border-color 0.2s ease;
-    }
-    .fx-btn:hover {
-      transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 8px 22px -4px rgba(255, 30, 56, 0.45);
-    }
-    .fx-btn:active {
-      transform: scale(0.95);
-    }
+    .movie-card { position: relative; background: var(--card-bg); border: 1px solid var(--surface-border); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease; }
+    .movie-card:hover { transform: translateY(-6px) scale(1.02); border-color: rgba(255, 40, 65, 0.85); box-shadow: 0 14px 32px -6px rgba(255, 30, 56, 0.42); }
+    .movie-card:active { transform: scale(0.97); }
+    .movie-card:hover .poster-img { transform: scale(1.07); }
+    .poster-img { transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .btn-red-lightning {
-      background: linear-gradient(135deg, #ff1e38 0%, #b8001f 100%);
-      box-shadow: 0 6px 20px -4px rgba(255, 30, 56, 0.55);
-    }
-    .btn-red-lightning:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 10px 26px -2px rgba(255, 30, 56, 0.75);
-    }
+    .cat-pill { border: 1px solid var(--surface-border); background: rgba(255, 255, 255, 0.04); transition: all 0.2s ease; }
+    .cat-pill.active { background: #ff1e38; border-color: #ff2a44; color: #fff; box-shadow: 0 0 16px rgba(255, 30, 56, 0.45); }
+    .pkg-card { border: 1px solid var(--surface-border); background: rgba(255, 255, 255, 0.03); transition: all 0.2s ease; cursor: pointer; }
+    .pkg-card.selected { border-color: #ff1e38; background: linear-gradient(135deg, rgba(255, 30, 56, 0.24), rgba(180, 0, 30, 0.14)); box-shadow: 0 0 20px rgba(255, 30, 56, 0.3); }
 
-    .movie-card {
-      position: relative;
-      background: var(--card-bg);
-      border: 1px solid var(--surface-border);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
-    }
-    .movie-card:hover {
-      transform: translateY(-6px) scale(1.02);
-      border-color: rgba(255, 40, 65, 0.85);
-      box-shadow: 0 14px 32px -6px rgba(255, 30, 56, 0.42);
-    }
-    .movie-card:active {
-      transform: scale(0.97);
-    }
-    .movie-card:hover .poster-img {
-      transform: scale(1.07);
-    }
-    .poster-img {
-      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+    @keyframes marquee { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+    .sponsor-track { display: flex; width: max-content; animation: marquee 24s linear infinite; }
 
-    .cat-pill {
-      border: 1px solid var(--surface-border);
-      background: rgba(255, 255, 255, 0.04);
-      transition: all 0.2s ease;
+    /* Welcome Bunny Mascot Animations */
+    @keyframes bunnyRunInRight {
+      0% { transform: translateX(180px) translateY(0) rotate(8deg); opacity: 0; }
+      25% { opacity: 1; }
+      55% { transform: translateX(50px) translateY(-14px) rotate(-6deg); }
+      80% { transform: translateX(0) translateY(-20px) scaleY(1.06) rotate(0deg); }
+      100% { transform: translateX(0) translateY(0) scaleY(1) rotate(0deg); opacity: 1; }
     }
-    .cat-pill:hover {
-      transform: translateY(-1.5px);
-      border-color: rgba(255, 30, 56, 0.65);
-    }
-    .cat-pill.active {
-      background: #ff1e38;
-      border-color: #ff2a44;
-      color: #fff;
-      box-shadow: 0 0 16px rgba(255, 30, 56, 0.45);
-    }
-
-    .pkg-card {
-      border: 1px solid var(--surface-border);
-      background: rgba(255, 255, 255, 0.03);
-      transition: all 0.2s ease;
-      cursor: pointer;
-    }
-    .pkg-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(255, 45, 70, 0.75);
-    }
-    .pkg-card.selected {
-      border-color: #ff1e38;
-      background: linear-gradient(135deg, rgba(255, 30, 56, 0.24), rgba(180, 0, 30, 0.14));
-      box-shadow: 0 0 20px rgba(255, 30, 56, 0.3);
-    }
-
-    @keyframes marquee {
-      0% { transform: translateX(0%); }
-      100% { transform: translateX(-50%); }
-    }
-    .sponsor-track {
-      display: flex;
-      width: max-content;
-      animation: marquee 24s linear infinite;
-    }
-    .sponsor-track:hover {
-      animation-play-state: paused;
-    }
+    @keyframes bunnyJump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-12px); } }
+    @keyframes waveHello { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(22deg); } }
+    .corner-bunny-run { animation: bunnyRunInRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards, bunnyJump 1.4s ease-in-out 1.1s infinite; transform-origin: bottom center; }
+    .arm-wave-hi { transform-origin: 120px 112px; animation: waveHello 0.55s ease-in-out infinite; }
 
     html.light .text-theme-title { color: #0f172a !important; }
-    html.light .text-theme-body { color: #334155 !important; }
     html.light .text-theme-muted { color: #64748b !important; }
-    html.light .header-bar, html.light .bottom-nav {
-      background: rgba(255, 255, 255, 0.9) !important;
-      border-color: rgba(225, 29, 72, 0.2) !important;
-    }
-    html.light .nav-chip {
-      background: rgba(241, 245, 249, 0.95) !important;
-      color: #1e293b !important;
-      border-color: rgba(225, 29, 72, 0.25) !important;
-    }
-    html.light .input-theme {
-      background: var(--input-bg) !important;
-      color: #0f172a !important;
-    }
+    html.light .header-bar, html.light .bottom-nav { background: rgba(255, 255, 255, 0.9) !important; border-color: rgba(225, 29, 72, 0.2) !important; }
+    html.light .nav-chip { background: rgba(241, 245, 249, 0.95) !important; color: #1e293b !important; border-color: rgba(225, 29, 72, 0.25) !important; }
+    html.light .input-theme { background: var(--input-bg) !important; color: #0f172a !important; }
 
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(16px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
     .toast-item { animation: toastIn 0.25s ease forwards; }
   </style>
 </head>
@@ -216,16 +96,16 @@
 
   <div class="relative z-10 min-h-screen flex flex-col">
 
-    <!-- Top Header -->
+    <!-- Top Header (No Admin button visible to public users) -->
     <header class="header-bar border-b border-red-500/20 bg-black/70 backdrop-blur-md sticky top-0 z-30">
       <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 sm:gap-3 shrink-0 cursor-pointer" onclick="switchTab('home')">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 via-rose-700 to-black border border-red-400/60 flex items-center justify-center overflow-hidden shadow-lg shadow-red-600/30">
-            <img src="/static/logo.png" alt="NIT FILM AI" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <img src="/static/logo.png" alt="Logo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
             <span style="display:none" class="font-black text-white text-sm">N</span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-sm sm:text-lg font-black tracking-wide text-theme-title text-white">NIT <span class="text-red-500">FILM AI</span></span>
+            <span id="siteNameTitle" class="text-sm sm:text-lg font-black tracking-wide text-theme-title text-white">NIT FILM AI</span>
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">
               <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
               <span id="liveCount">1 live</span>
@@ -234,30 +114,15 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <button id="stormToggleBtn" type="button" class="nav-chip fx-btn p-2 rounded-lg text-xs bg-red-950/50 border border-red-500/30 text-red-300" title="រន្ទះ">
-            <i data-lucide="zap" class="w-4 h-4"></i>
+          <button id="stormToggleBtn" type="button" class="nav-chip fx-btn p-2 rounded-lg text-xs bg-red-950/50 border border-red-500/30 text-red-300"><i data-lucide="zap" class="w-4 h-4"></i></button>
+          <button id="themeToggleBtn" type="button" class="nav-chip fx-btn p-2 rounded-lg text-xs bg-white/5 border border-white/10 text-zinc-200"><i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i></button>
+          <button onclick="openTopupModal()" class="fx-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 border border-amber-400/40 text-amber-300">
+            <span>🪙</span> <span id="headerCoins">0</span>
           </button>
-
-          <button id="themeToggleBtn" type="button" class="nav-chip fx-btn p-2 rounded-lg text-xs bg-white/5 border border-white/10 text-zinc-200" title="ភ្លឺ / ងងឹត">
-            <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
-          </button>
-
-          <button id="coinBadgeBtn" onclick="openTopupModal()" class="fx-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 border border-amber-400/40 text-amber-300">
-            <span>🪙</span>
-            <span id="headerCoins">0</span>
-          </button>
-
-          <button id="headerAuthBtn" onclick="openAuthModal()" class="fx-btn btn-red-lightning px-3 py-1.5 rounded-xl text-xs font-bold text-white">
-            ចូលប្រើ
-          </button>
-
-          <button onclick="openAdminModal()" class="nav-chip fx-btn p-2 rounded-lg text-xs bg-white/5 border border-white/10 text-zinc-300" title="Admin">
-            <i data-lucide="shield-check" class="w-4 h-4 text-red-400"></i>
-          </button>
+          <button id="headerAuthBtn" onclick="openAuthModal()" class="fx-btn btn-red-lightning px-3 py-1.5 rounded-xl text-xs font-bold text-white">ចូលប្រើ</button>
         </div>
       </div>
 
-      <!-- Sponsor Marquee Bar -->
       <div class="border-t border-red-500/15 bg-black/50 overflow-hidden py-1.5 text-[11px] text-zinc-300">
         <div class="sponsor-track">
           <span class="mx-8 flex items-center gap-1.5"><i data-lucide="external-link" class="w-3 h-3 text-red-400"></i> <span class="sponsor-text-val">មានទទួលដាក់ sponsor</span></span>
@@ -270,19 +135,12 @@
 
     <!-- Main Content -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 space-y-6">
-
-      <!-- Hero Banner -->
       <section id="heroSection" class="space-y-3 pt-1">
-        <h1 class="text-2xl sm:text-4xl font-black text-theme-title text-white leading-tight">
-          ពិភពសម្រាយរឿង <span class="text-red-500">AI</span>
-        </h1>
-        <p class="text-xs sm:text-sm text-theme-muted text-zinc-400 max-w-xl">
-          ភាពយន្តថ្មីៗត្រូវបានបន្ថែមជារៀងរាល់ថ្ងៃ។ ស្វែងរករឿងដើម្បីចាប់ផ្ដើមទស្សនា។
-        </p>
+        <h1 id="heroTitleEl" class="text-2xl sm:text-4xl font-black text-theme-title text-white leading-tight">ពិភពសម្រាយរឿង <span class="text-red-500">AI</span></h1>
+        <p id="heroSubEl" class="text-xs sm:text-sm text-theme-muted text-zinc-400 max-w-xl">ភាពយន្តថ្មីៗត្រូវបានបន្ថែមជារៀងរាល់ថ្ងៃ។ ស្វែងរករឿងដើម្បីចាប់ផ្ដើមទស្សនា។</p>
         <div class="flex flex-wrap items-center gap-2.5 pt-1">
           <button onclick="document.getElementById('categoryRow').scrollIntoView({behavior:'smooth'})" class="fx-btn btn-red-lightning px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center gap-2">
-            <i data-lucide="film" class="w-4 h-4"></i>
-            ប្រភេទរឿង
+            <i data-lucide="film" class="w-4 h-4"></i> ប្រភេទរឿង
           </button>
           <button onclick="openTopupModal()" class="fx-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center gap-1.5">
             <span>🪙</span> ដាក់លុយយកកាក់
@@ -290,7 +148,6 @@
         </div>
       </section>
 
-      <!-- Search Bar (shown on Explore or toggle) -->
       <section id="searchSection" class="hidden">
         <div class="neon-border-box">
           <div class="neon-border-inner p-2.5 flex items-center gap-2">
@@ -300,49 +157,56 @@
         </div>
       </section>
 
-      <!-- Category Filter Pills -->
-      <section id="categoryRow" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <section id="categoryRow" class="flex items-center gap-2 overflow-x-auto pb-1">
         <button onclick="selectCategory('all')" data-cat="all" class="cat-pill active px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">ទាំងអស់</button>
       </section>
 
-      <!-- Movies Section -->
       <section class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 id="sectionHeading" class="text-lg sm:text-xl font-extrabold text-theme-title text-white flex items-center gap-2">
-            <span>រឿងល្បីៗ</span>
-            <span id="movieCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">0</span>
-          </h2>
-        </div>
-
+        <h2 id="sectionHeading" class="text-lg sm:text-xl font-extrabold text-theme-title text-white flex items-center gap-2">
+          <span>រឿងល្បីៗ</span>
+          <span id="movieCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">0</span>
+        </h2>
         <div id="moviesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
       </section>
-
     </main>
   </div>
 
-  <!-- Bottom Mobile Navigation Bar -->
+  <!-- Welcome Bunny Mascot on Website -->
+  <div id="cornerBunnyWrap" class="fixed bottom-16 right-2 sm:bottom-20 sm:right-5 z-30 flex flex-col items-end pointer-events-auto cursor-pointer select-none" onclick="replayBunny()">
+    <div class="mb-1 px-3 py-1 rounded-full bg-red-600 text-white text-[10px] sm:text-xs font-bold shadow-lg border border-red-300/40 whitespace-nowrap">
+      សូមស្វាគមន៍បងៗ! 👋
+    </div>
+    <svg id="cornerBunnySvg" class="w-16 h-16 sm:w-20 sm:h-20 corner-bunny-run drop-shadow-[0_6px_14px_rgba(255,30,56,0.45)]" viewBox="0 0 180 190" fill="none">
+      <ellipse cx="70" cy="40" rx="14" ry="34" transform="rotate(-8 70 40)" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <ellipse cx="70" cy="42" rx="7" ry="22" transform="rotate(-8 70 42)" fill="#ff1e38"/>
+      <ellipse cx="110" cy="40" rx="14" ry="34" transform="rotate(8 110 40)" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <ellipse cx="110" cy="42" rx="7" ry="22" transform="rotate(8 110 42)" fill="#ff1e38"/>
+      <ellipse cx="44" cy="116" rx="18" ry="10" transform="rotate(-25 44 116)" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <g class="arm-wave-hi">
+        <ellipse cx="136" cy="84" rx="12" ry="24" transform="rotate(28 136 84)" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+        <circle cx="144" cy="67" r="4.5" fill="#fda4af"/>
+      </g>
+      <rect x="56" y="102" width="68" height="62" rx="30" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <rect x="66" y="122" width="48" height="18" rx="6" fill="#ff1e38"/>
+      <text x="90" y="134" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800">NIT FILM</text>
+      <rect x="64" y="156" width="18" height="22" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <rect x="98" y="156" width="18" height="22" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <ellipse cx="90" cy="84" rx="40" ry="33" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+      <ellipse cx="64" cy="92" rx="7" ry="4.5" fill="#fda4af"/>
+      <ellipse cx="116" cy="92" rx="7" ry="4.5" fill="#fda4af"/>
+      <circle cx="74" cy="82" r="5" fill="#0f172a"/><circle cx="106" cy="82" r="5" fill="#0f172a"/>
+      <path d="M83 93 Q90 99 97 93" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
+
+  <!-- Bottom Nav -->
   <nav class="bottom-nav fixed bottom-0 inset-x-0 z-30 border-t border-red-500/20 bg-black/85 backdrop-blur-lg">
     <div class="max-w-xl mx-auto h-16 grid grid-cols-5 items-center text-[11px] font-bold">
-      <button onclick="switchTab('home')" data-tab="home" class="nav-tab fx-btn flex flex-col items-center gap-1 text-red-500">
-        <i data-lucide="home" class="w-5 h-5"></i>
-        <span>ទំព័រដើម</span>
-      </button>
-      <button onclick="switchTab('explore')" data-tab="explore" class="nav-tab fx-btn flex flex-col items-center gap-1 text-zinc-400">
-        <i data-lucide="compass" class="w-5 h-5"></i>
-        <span>ស្វែងរករឿង</span>
-      </button>
-      <button onclick="switchTab('mylist')" data-tab="mylist" class="nav-tab fx-btn flex flex-col items-center gap-1 text-zinc-400">
-        <i data-lucide="bookmark" class="w-5 h-5"></i>
-        <span>បញ្ជីរបស់ខ្ញុំ</span>
-      </button>
-      <button onclick="openTopupModal()" class="nav-tab fx-btn flex flex-col items-center gap-1 text-amber-400">
-        <i data-lucide="coins" class="w-5 h-5"></i>
-        <span>បញ្ចូលកាក់</span>
-      </button>
-      <button onclick="openAuthModal()" data-tab="account" class="nav-tab fx-btn flex flex-col items-center gap-1 text-zinc-400">
-        <i data-lucide="user" class="w-5 h-5"></i>
-        <span id="navAuthLabel">ចូលប្រើ</span>
-      </button>
+      <button onclick="switchTab('home')" data-tab="home" class="nav-tab fx-btn flex flex-col items-center gap-1 text-red-500"><i data-lucide="home" class="w-5 h-5"></i><span>ទំព័រដើម</span></button>
+      <button onclick="switchTab('explore')" data-tab="explore" class="nav-tab fx-btn flex flex-col items-center gap-1 text-zinc-400"><i data-lucide="compass" class="w-5 h-5"></i><span>ស្វែងរករឿង</span></button>
+      <button onclick="switchTab('mylist')" data-tab="mylist" class="nav-tab fx-btn flex flex-col items-center gap-1 text-zinc-400"><i data-lucide="bookmark" class="w-5 h-5"></i><span>បញ្ជីរបស់ខ្ញុំ</span></button>
+      <button onclick="openTopupModal()" class="nav-tab fx-btn flex flex-col items-center gap-1 text-amber-400"><i data-lucide="coins" class="w-5 h-5"></i><span>បញ្ចូលកាក់</span></button>
+      <button onclick="openAuthModal()" data-tab="account" class="nav-tab fx-btn flex flex-col items-center gap-1 text-zinc-400"><i data-lucide="user" class="w-5 h-5"></i><span id="navAuthLabel">ចូលប្រើ</span></button>
     </div>
   </nav>
 
@@ -352,46 +216,41 @@
       <div class="neon-border-inner p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 id="playerTitle" class="text-sm sm:text-base font-extrabold text-white line-clamp-1">Movie Title</h3>
-          <button onclick="closeModal('playerModal', true)" class="fx-btn p-1.5 rounded-lg bg-white/10 text-zinc-300 hover:text-white">✕</button>
+          <button onclick="closeModal('playerModal', true)" class="fx-btn p-1.5 rounded-lg bg-white/10 text-zinc-300">✕</button>
         </div>
         <div class="aspect-video bg-black rounded-xl overflow-hidden border border-red-500/30">
           <video id="mainVideoPlayer" controls autoplay playsinline class="w-full h-full"></video>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
           <p id="playerDesc" class="flex-1 text-zinc-300"></p>
-          <button id="playerFavBtn" onclick="toggleCurrentFav()" class="fx-btn px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-white font-bold flex items-center gap-1.5">
-            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
-            <span>រក្សាទុក</span>
+          <button onclick="toggleCurrentFav()" class="fx-btn px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-white font-bold flex items-center gap-1.5">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i><span>រក្សាទុក</span>
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Unlock Movie with Coins Modal -->
+  <!-- Unlock Movie Modal -->
   <div id="unlockModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="neon-border-box max-w-sm w-full">
       <div class="neon-border-inner p-5 text-center space-y-4">
         <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-3xl">🪙</div>
         <div>
           <h3 id="unlockTitle" class="text-base font-extrabold text-white">ដោះសោរឿងនេះ</h3>
-          <p class="text-xs text-zinc-400 mt-1">រឿងនេះត្រូវការ <strong id="unlockCost" class="text-amber-400">0 កាក់</strong> ដើម្បីទស្សនា</p>
+          <p class="text-xs text-zinc-400 mt-1">ត្រូវការ <strong id="unlockCost" class="text-amber-400">0 កាក់</strong> ដើម្បីទស្សនា</p>
           <p class="text-xs text-zinc-400 mt-0.5">កាក់របស់អ្នក: <strong id="unlockBalance" class="text-emerald-400">0 កាក់</strong></p>
         </div>
         <div class="flex flex-col gap-2">
-          <button id="confirmUnlockBtn" onclick="confirmUnlockMovie()" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">
-            បើកមើលឥឡូវនេះ
-          </button>
-          <button onclick="closeModal('unlockModal'); openTopupModal();" class="fx-btn w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-300">
-            + ដាក់លុយយកកាក់បន្ថែម
-          </button>
+          <button onclick="confirmUnlockMovie()" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">បើកមើលឥឡូវនេះ</button>
+          <button onclick="closeModal('unlockModal'); openTopupModal();" class="fx-btn w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-300">+ ដាក់លុយយកកាក់តាម QR</button>
           <button onclick="closeModal('unlockModal')" class="text-xs text-zinc-500 py-1">បិទ</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Login Modal (Facebook, Google, Phone) -->
+  <!-- Real Login Modal (Facebook OAuth, Google OAuth, Phone + Password) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="neon-border-box max-w-md w-full">
       <div class="neon-border-inner p-5 sm:p-6 space-y-4">
@@ -400,87 +259,70 @@
           <button onclick="closeModal('authModal')" class="p-1 text-zinc-400 hover:text-white">✕</button>
         </div>
 
-        <!-- Logged-in Account View -->
         <div id="loggedInView" class="hidden space-y-4 text-center">
-          <div class="w-16 h-16 mx-auto rounded-full bg-red-600/25 border-2 border-red-500 flex items-center justify-center text-2xl font-black text-white" id="acctAvatar">U</div>
+          <div class="w-16 h-16 mx-auto rounded-full bg-red-600/25 border-2 border-red-500 flex items-center justify-center text-2xl font-black text-white overflow-hidden" id="acctAvatar">U</div>
           <div>
             <h4 id="acctName" class="text-base font-bold text-white">User</h4>
             <p id="acctProvider" class="text-xs text-zinc-400">Phone</p>
-            <p class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold border border-amber-400/40">
-              🪙 <span id="acctCoins">0</span> កាក់
-            </p>
+            <p class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold border border-amber-400/40">🪙 <span id="acctCoins">0</span> កាក់</p>
           </div>
           <div class="flex gap-2">
-            <button onclick="closeModal('authModal'); openTopupModal();" class="fx-btn flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-black">បញ្ចូលកាក់</button>
-            <button onclick="logoutUser()" class="fx-btn flex-1 py-2.5 rounded-xl text-xs font-bold bg-white/10 text-zinc-200">ចាកចេញ (Logout)</button>
+            <button onclick="closeModal('authModal'); openTopupModal();" class="fx-btn flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-black">ដាក់លុយយកកាក់</button>
+            <button onclick="logoutUser()" class="fx-btn flex-1 py-2.5 rounded-xl text-xs font-bold bg-white/10 text-zinc-200">ចាកចេញ</button>
           </div>
         </div>
 
-        <!-- Login Options View -->
         <div id="loginOptionsView" class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="socialLogin('facebook')" class="fx-btn py-3 px-3 rounded-xl bg-[#1877F2] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
+            <button onclick="startOAuth('facebook')" class="fx-btn py-3 px-3 rounded-xl bg-[#1877F2] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
               <i data-lucide="facebook" class="w-4 h-4"></i> Facebook
             </button>
-            <button onclick="socialLogin('google')" class="fx-btn py-3 px-3 rounded-xl bg-white text-slate-900 text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
+            <button onclick="startOAuth('google')" class="fx-btn py-3 px-3 rounded-xl bg-white text-slate-900 text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
               <span class="font-black text-red-500">G</span> Google
             </button>
           </div>
 
           <div class="relative flex items-center py-1">
             <div class="flex-grow border-t border-white/10"></div>
-            <span class="mx-3 text-[11px] text-zinc-500">ឬ ចូលតាមលេខទូរស័ព្ទ</span>
+            <span class="mx-3 text-[11px] text-zinc-500">ឬ ប្រើលេខទូរស័ព្ទ</span>
             <div class="flex-grow border-t border-white/10"></div>
           </div>
 
+          <div class="flex gap-2">
+            <button id="tabPhoneLogin" onclick="setPhoneMode('login')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white">ចូលប្រើ (Login)</button>
+            <button id="tabPhoneReg" onclick="setPhoneMode('register')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white/10 text-zinc-300">ចុះឈ្មោះថ្មី</button>
+          </div>
+
           <div class="space-y-2.5">
-            <input id="loginNameInput" type="text" placeholder="ឈ្មោះរបស់អ្នក (មិនបាច់ក៏បាន)..." class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
-            <div class="flex gap-2">
-              <input id="loginPhoneInput" type="tel" placeholder="លេខទូរស័ព្ទ (ឧ. 012345678)" class="input-theme flex-1 px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
-              <button onclick="sendPhoneOtp()" class="fx-btn px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white shrink-0">ផ្ញើ OTP</button>
-            </div>
-            <input id="loginOtpInput" type="text" placeholder="បញ្ចូលលេខកូដ OTP (6 ខ្ទង់)" class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
-            <button onclick="phoneLogin()" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">
-              ចូលប្រើតាមទូរស័ព្ទ
-            </button>
+            <input id="loginNameInput" type="text" placeholder="ឈ្មោះរបស់អ្នក..." class="hidden input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
+            <input id="loginPhoneInput" type="tel" placeholder="លេខទូរស័ព្ទ (ឧ. 012345678)" class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
+            <input id="loginPassInput" type="password" placeholder="លេខសម្ងាត់ (យ៉ាងតិច 4 ខ្ទង់)..." class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
+            <button id="phoneSubmitBtn" onclick="submitPhoneAuth()" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">ចូលប្រើតាមទូរស័ព្ទ</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Top-Up Coins Modal -->
+  <!-- Top-Up Coins via QR Modal (with Welcome Bunny!) -->
   <div id="topupModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="neon-border-box max-w-md w-full my-auto">
-      <div class="neon-border-inner p-5 space-y-4">
+      <div class="neon-border-inner p-5 space-y-3.5">
         <div class="flex items-center justify-between">
-          <h3 class="text-base sm:text-lg font-extrabold text-white">🪙 ដាក់លុយយកកាក់</h3>
+          <div class="flex items-center gap-2">
+            <span class="text-xl animate-bounce">🐰</span>
+            <h3 class="text-base font-extrabold text-white">ស្វាគមន៍! ដាក់លុយយកកាក់ 🪙</h3>
+          </div>
           <button onclick="closeModal('topupModal')" class="p-1 text-zinc-400 hover:text-white">✕</button>
         </div>
 
         <p id="topupPaymentNote" class="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5"></p>
         <div id="khqrWrap" class="hidden text-center">
-          <img id="khqrImg" src="" alt="KHQR" class="w-44 h-44 mx-auto rounded-xl object-contain bg-white p-1.5" />
+          <img id="khqrImg" src="" alt="Admin QR" class="w-48 h-48 mx-auto rounded-xl object-contain bg-white p-2 shadow-xl" />
+          <p class="text-[11px] text-zinc-400 mt-1">ស្កេន QR ខាងលើ ទើបផ្ញើវិក្កយបត្រខាងក្រោម</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-2" id="pkgGrid">
-          <div onclick="selectPkg(1, 100, this)" class="pkg-card selected p-3 rounded-xl text-center">
-            <div class="text-sm font-black text-amber-400">🪙 100 កាក់</div>
-            <div class="text-xs text-zinc-300 mt-0.5">$1.00</div>
-          </div>
-          <div onclick="selectPkg(3, 350, this)" class="pkg-card p-3 rounded-xl text-center">
-            <div class="text-sm font-black text-amber-400">🪙 350 កាក់</div>
-            <div class="text-xs text-zinc-300 mt-0.5">$3.00</div>
-          </div>
-          <div onclick="selectPkg(5, 650, this)" class="pkg-card p-3 rounded-xl text-center">
-            <div class="text-sm font-black text-amber-400">🪙 650 កាក់</div>
-            <div class="text-xs text-zinc-300 mt-0.5">$5.00</div>
-          </div>
-          <div onclick="selectPkg(10, 1500, this)" class="pkg-card p-3 rounded-xl text-center">
-            <div class="text-sm font-black text-amber-400">🪙 1,500 កាក់</div>
-            <div class="text-xs text-zinc-300 mt-0.5">$10.00</div>
-          </div>
-        </div>
+        <div class="grid grid-cols-2 gap-2" id="pkgGrid"></div>
 
         <form id="topupForm" class="space-y-2.5">
           <select id="topupMethod" class="input-theme w-full px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none">
@@ -488,102 +330,13 @@
             <option value="Wing">Wing</option>
             <option value="ACLEDA">ACLEDA</option>
           </select>
-          <input id="topupRef" type="text" placeholder="លេខយោងប្រតិបត្តិការ (Reference / Note)..." class="input-theme w-full px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
+          <input id="topupRef" type="text" required placeholder="លេខយោងប្រតិបត្តិការ (Reference)..." class="input-theme w-full px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
           <label class="block text-[11px] text-zinc-400">
-            ភ្ជាប់រូបវិក្កយបត្រ (Receipt - មិនបាច់ក៏បាន):
+            ភ្ជាប់រូបវិក្កយបត្របាញ់លុយ (Receipt):
             <input id="topupReceipt" type="file" accept="image/*" class="mt-1 block w-full text-xs text-zinc-300" />
           </label>
-          <button type="submit" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">ផ្ញើសំណើដាក់កាក់</button>
+          <button type="submit" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">ផ្ញើសំណើ (រង់ចាំ Admin អនុញ្ញាត)</button>
         </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Admin Panel Modal -->
-  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="neon-border-box max-w-3xl w-full my-auto">
-      <div class="neon-border-inner p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
-            <i data-lucide="shield-check" class="w-5 h-5 text-red-500"></i>
-            Admin Dashboard
-          </h3>
-          <button onclick="closeModal('adminModal')" class="p-1 text-zinc-400 hover:text-white">✕</button>
-        </div>
-
-        <!-- Admin Password Gate -->
-        <div id="adminGate" class="space-y-3">
-          <p class="text-xs text-zinc-400">បញ្ចូលលេខសម្ងាត់ Admin (លំនាំដើម: <code class="text-red-400">nit999</code>)</p>
-          <div class="flex gap-2">
-            <input id="adminPwdInput" type="password" placeholder="Admin Password..." class="input-theme flex-1 px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-sm text-white outline-none" />
-            <button onclick="verifyAdmin()" class="fx-btn btn-red-lightning px-5 py-2.5 rounded-xl text-sm font-bold text-white">ចូល Admin</button>
-          </div>
-        </div>
-
-        <!-- Admin Workspace -->
-        <div id="adminWorkspace" class="hidden space-y-4">
-          <div class="flex flex-wrap gap-2 border-b border-white/10 pb-2">
-            <button onclick="switchAdminTab('upload')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white">+ Upload / កែរឿង</button>
-            <button onclick="switchAdminTab('list')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 text-zinc-300">បញ្ជីរឿង</button>
-            <button onclick="switchAdminTab('topups')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 text-zinc-300">ដាក់លុយ &amp; កាក់</button>
-            <button onclick="switchAdminTab('settings')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 text-zinc-300">ការកំណត់</button>
-          </div>
-
-          <!-- Upload / Edit Movie Form -->
-          <form id="adminMovieForm" class="admin-panel space-y-3">
-            <input type="hidden" id="editMovieId" value="" />
-            <div class="grid sm:grid-cols-2 gap-2.5">
-              <input id="amTitle" type="text" required placeholder="ចំណងជើងរឿង..." class="input-theme px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-              <input id="amCategory" type="text" placeholder="ប្រភេទ (ឧ. ក្បាច់គុន • Fantasy)" class="input-theme px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-            </div>
-            <div class="grid grid-cols-3 gap-2.5">
-              <input id="amCoins" type="number" min="0" value="5" placeholder="ចំនួនកាក់" class="input-theme px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-              <input id="amYear" type="text" value="2026" placeholder="ឆ្នាំ" class="input-theme px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-              <input id="amRating" type="text" value="9.0" placeholder="ពិន្ទុ (9.0)" class="input-theme px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-            </div>
-            <textarea id="amDesc" rows="2" placeholder="សាច់រឿងសង្ខេប..." class="input-theme w-full px-3 py-2 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none"></textarea>
-
-            <div class="grid sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-              <div>
-                <label class="text-[11px] font-bold text-zinc-300">Upload រូបភាព Poster (ឬដាក់ Link):</label>
-                <input id="amPosterFile" type="file" accept="image/*" class="mt-1 block w-full text-[11px] text-zinc-400" />
-                <input id="amPosterUrl" type="url" placeholder="https://... (Poster URL)" class="mt-1.5 input-theme w-full px-2.5 py-1.5 rounded-lg bg-black/70 border border-white/15 text-xs text-white outline-none" />
-              </div>
-              <div>
-                <label class="text-[11px] font-bold text-zinc-300">Upload វីដេអូ MP4 (ឬដាក់ Link):</label>
-                <input id="amVideoFile" type="file" accept="video/*" class="mt-1 block w-full text-[11px] text-zinc-400" />
-                <input id="amVideoUrl" type="url" placeholder="https://... (Video MP4 URL)" class="mt-1.5 input-theme w-full px-2.5 py-1.5 rounded-lg bg-black/70 border border-white/15 text-xs text-white outline-none" />
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between">
-              <label class="flex items-center gap-2 text-xs text-zinc-300">
-                <input id="amFeatured" type="checkbox" class="accent-red-600" /> ដាក់ជារឿងពិសេស (Featured)
-              </label>
-              <div class="flex gap-2">
-                <button type="button" onclick="resetAdminForm()" class="px-3 py-2 rounded-xl text-xs bg-white/10 text-zinc-300">សម្អាត</button>
-                <button type="submit" id="amSubmitBtn" class="fx-btn btn-red-lightning px-5 py-2 rounded-xl text-xs font-bold text-white">បង្ហោះរឿង</button>
-              </div>
-            </div>
-          </form>
-
-          <!-- Movie Management List -->
-          <div id="adminMoviesList" class="admin-panel hidden space-y-2 max-h-80 overflow-y-auto"></div>
-
-          <!-- Top-Up Requests & Users -->
-          <div id="adminTopupsPanel" class="admin-panel hidden space-y-3 max-h-80 overflow-y-auto"></div>
-
-          <!-- Site Settings -->
-          <form id="adminSettingsForm" class="admin-panel hidden space-y-3">
-            <input id="setSponsor" type="text" placeholder="អក្សរ Sponsor..." class="input-theme w-full px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-            <input id="setPayNote" type="text" placeholder="សារណែនាំការបង់ប្រាក់..." class="input-theme w-full px-3 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs text-white outline-none" />
-            <div>
-              <label class="text-[11px] text-zinc-400">Upload រូប ABA KHQR:</label>
-              <input id="setKhqrFile" type="file" accept="image/*" class="mt-1 block w-full text-xs text-zinc-300" />
-            </div>
-            <button type="submit" class="fx-btn btn-red-lightning px-5 py-2.5 rounded-xl text-xs font-bold text-white">រក្សាទុកការកំណត់</button>
-          </form>
-        </div>
       </div>
     </div>
   </div>
@@ -591,229 +344,147 @@
   <div id="toastContainer" class="fixed bottom-20 left-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <script>
-    // 1. RED LIGHTNING BACKGROUND
-    const canvas = document.getElementById('lightning-canvas');
-    const ctx = canvas.getContext('2d');
+    // 1. RED LIGHTNING CANVAS
+    const canvas = document.getElementById('lightning-canvas'), ctx = canvas.getContext('2d');
     let width = 0, height = 0, bolts = [], particles = [], flashAlpha = 0, stormMode = 'normal';
-
     function resizeCanvas() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    for (let i = 0; i < 36; i++) {
-      particles.push({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - 0.5) * 0.4, vy: -0.2 - Math.random() * 0.5, r: 1 + Math.random() * 2, alpha: 0.25 + Math.random() * 0.5 });
-    }
-
-    function createBolt(startX, startY, endY, maxOffset, depth = 0) {
-      const segments = [];
-      let curX = startX, curY = startY;
-      const steps = depth === 0 ? 16 : 7;
-      const stepY = (endY - startY) / steps;
+    window.addEventListener('resize', resizeCanvas); resizeCanvas();
+    for (let i = 0; i < 36; i++) particles.push({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - 0.5) * 0.4, vy: -0.2 - Math.random() * 0.5, r: 1 + Math.random() * 2, alpha: 0.25 + Math.random() * 0.5 });
+    function createBolt(sx, sy, ey, off, d = 0) {
+      const segs = []; let cx = sx, cy = sy, steps = d === 0 ? 16 : 7, stepY = (ey - sy) / steps;
       for (let i = 0; i < steps; i++) {
-        const nextY = curY + stepY;
-        const nextX = curX + (Math.random() - 0.5) * maxOffset;
-        segments.push({ x1: curX, y1: curY, x2: nextX, y2: nextY });
-        if (depth < 2 && Math.random() < (depth === 0 ? 0.3 : 0.18)) {
-          segments.push(...createBolt(nextX, nextY, Math.min(height, nextY + stepY * 4), maxOffset * 0.75, depth + 1));
-        }
-        curX = nextX; curY = nextY;
+        const ny = cy + stepY, nx = cx + (Math.random() - 0.5) * off;
+        segs.push({ x1: cx, y1: cy, x2: nx, y2: ny });
+        if (d < 2 && Math.random() < (d === 0 ? 0.3 : 0.18)) segs.push(...createBolt(nx, ny, Math.min(height, ny + stepY * 4), off * 0.75, d + 1));
+        cx = nx; cy = ny;
       }
-      return segments;
+      return segs;
     }
-
     function spawnLightning() {
       if (stormMode === 'off') return;
       bolts.push({ segments: createBolt(width * (0.1 + Math.random() * 0.8), 0, height * (0.55 + Math.random() * 0.45), 68, 0), life: 1.0, decay: stormMode === 'storm' ? 0.045 : 0.055 });
       flashAlpha = stormMode === 'storm' ? 0.14 : 0.08;
     }
-
     let lastStrike = 0;
     function renderBackground(ts) {
       ctx.clearRect(0, 0, width, height);
       if (flashAlpha > 0.002) { ctx.fillStyle = `rgba(255, 25, 50, ${flashAlpha})`; ctx.fillRect(0, 0, width, height); flashAlpha *= 0.86; }
-      if (stormMode !== 'off') {
-        for (const p of particles) {
-          p.x += p.vx; p.y += p.vy;
-          if (p.y < -10) { p.y = height + 10; p.x = Math.random() * width; }
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 45, 70, ${p.alpha})`; ctx.fill();
-        }
-      }
+      if (stormMode !== 'off') for (const p of particles) { p.x += p.vx; p.y += p.vy; if (p.y < -10) { p.y = height + 10; p.x = Math.random() * width; } ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = `rgba(255, 45, 70, ${p.alpha})`; ctx.fill(); }
       const interval = stormMode === 'storm' ? 700 : 2000;
       if (stormMode !== 'off' && ts - lastStrike > interval + Math.random() * interval) { spawnLightning(); lastStrike = ts; }
       for (let i = bolts.length - 1; i >= 0; i--) {
-        const b = bolts[i];
-        ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255, 20, 48, ${b.life * 0.75})`;
-        ctx.lineWidth = 4; ctx.shadowColor = '#ff1e38'; ctx.shadowBlur = 20; ctx.beginPath();
+        const b = bolts[i]; ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255, 20, 48, ${b.life * 0.75})`; ctx.lineWidth = 4; ctx.shadowColor = '#ff1e38'; ctx.shadowBlur = 20; ctx.beginPath();
         for (const s of b.segments) { ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); }
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(255, 225, 230, ${b.life * 0.9})`; ctx.lineWidth = 1.3; ctx.stroke();
-        ctx.restore();
-        b.life -= b.decay;
-        if (b.life <= 0) bolts.splice(i, 1);
+        ctx.stroke(); ctx.strokeStyle = `rgba(255, 225, 230, ${b.life * 0.9})`; ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore();
+        b.life -= b.decay; if (b.life <= 0) bolts.splice(i, 1);
       }
       requestAnimationFrame(renderBackground);
     }
     requestAnimationFrame(renderBackground);
 
-    // 2. APP STATE & HELPERS
+    // 2. STATE & HELPERS
     let isLight = false, currentUser = null, allMovies = [], selectedCat = 'all', activeTab = 'home';
-    let pendingUnlockMovie = null, currentPlayingMovie = null, adminPwd = '';
-    let selectedPkg = { usd: 1, coins: 100 };
+    let pendingUnlockMovie = null, currentPlayingMovie = null, phoneMode = 'login';
+    let siteSettings = {}, selectedPkg = { usd: 1, coins: 100 };
 
-    function showToast(msg, type = 'info') {
-      const box = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      el.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl border ${type === 'success' ? 'border-emerald-500/50 bg-zinc-950/95 text-emerald-200' : type === 'error' ? 'border-red-500/70 bg-red-950/95 text-red-100' : 'border-red-500/45 bg-zinc-950/95 text-zinc-100'} shadow-xl text-xs font-semibold`;
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+    function replayBunny() {
+      const s = document.getElementById('cornerBunnySvg');
+      s.classList.remove('corner-bunny-run'); void s.offsetWidth; s.classList.add('corner-bunny-run');
     }
-
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer'), el = document.createElement('div');
+      el.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl border ${type === 'success' ? 'border-emerald-500/50 bg-zinc-950/95 text-emerald-200' : type === 'error' ? 'border-red-500/70 bg-red-950/95 text-red-100' : 'border-red-500/45 bg-zinc-950/95 text-zinc-100'} shadow-xl text-xs font-semibold`;
+      el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 3800);
+    }
     function closeModal(id, stopVideo = false) {
       document.getElementById(id).classList.add('hidden');
-      if (stopVideo) {
-        const v = document.getElementById('mainVideoPlayer');
-        v.pause(); v.src = '';
-      }
+      if (stopVideo) { const v = document.getElementById('mainVideoPlayer'); v.pause(); v.src = ''; }
     }
-
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
-      isLight = !isLight;
-      document.documentElement.classList.toggle('light', isLight);
-      document.documentElement.classList.toggle('dark', !isLight);
-      document.getElementById('themeIcon').setAttribute('data-lucide', isLight ? 'moon' : 'sun');
-      lucide.createIcons();
+      isLight = !isLight; document.documentElement.classList.toggle('light', isLight); document.documentElement.classList.toggle('dark', !isLight);
+      document.getElementById('themeIcon').setAttribute('data-lucide', isLight ? 'moon' : 'sun'); lucide.createIcons();
     });
-
     document.getElementById('stormToggleBtn').addEventListener('click', () => {
-      stormMode = stormMode === 'normal' ? 'storm' : stormMode === 'storm' ? 'off' : 'normal';
-      if (stormMode !== 'off') spawnLightning();
+      stormMode = stormMode === 'normal' ? 'storm' : stormMode === 'storm' ? 'off' : 'normal'; if (stormMode !== 'off') spawnLightning();
     });
 
-    // 3. AUTH & USER
+    // 3. AUTH (REAL OAUTH + PHONE PASSWORD)
     async function fetchMe() {
-      const res = await fetch('/api/auth/me');
-      const d = await res.json();
-      currentUser = d.user;
-      updateAuthUI();
+      const res = await fetch('/api/auth/me'); const d = await res.json();
+      currentUser = d.user; updateAuthUI();
     }
-
     function updateAuthUI() {
-      const coinsEl = document.getElementById('headerCoins');
-      const hdrBtn = document.getElementById('headerAuthBtn');
-      const navLbl = document.getElementById('navAuthLabel');
+      const coinsEl = document.getElementById('headerCoins'), hdrBtn = document.getElementById('headerAuthBtn'), navLbl = document.getElementById('navAuthLabel');
       if (currentUser) {
-        coinsEl.textContent = currentUser.coins;
-        hdrBtn.textContent = currentUser.name.slice(0, 10);
-        navLbl.textContent = 'គណនី';
-        document.getElementById('loggedInView').classList.remove('hidden');
-        document.getElementById('loginOptionsView').classList.add('hidden');
+        coinsEl.textContent = currentUser.coins; hdrBtn.textContent = currentUser.name.slice(0, 10); navLbl.textContent = 'គណនី';
+        document.getElementById('loggedInView').classList.remove('hidden'); document.getElementById('loginOptionsView').classList.add('hidden');
         document.getElementById('acctName').textContent = currentUser.name;
         document.getElementById('acctProvider').textContent = currentUser.provider.toUpperCase();
         document.getElementById('acctCoins').textContent = currentUser.coins;
-        document.getElementById('acctAvatar').textContent = currentUser.name[0].toUpperCase();
+        document.getElementById('acctAvatar').innerHTML = currentUser.avatar ? `<img src="${currentUser.avatar}" class="w-full h-full object-cover" />` : currentUser.name[0].toUpperCase();
       } else {
-        coinsEl.textContent = '0';
-        hdrBtn.textContent = 'ចូលប្រើ';
-        navLbl.textContent = 'ចូលប្រើ';
-        document.getElementById('loggedInView').classList.add('hidden');
-        document.getElementById('loginOptionsView').classList.remove('hidden');
+        coinsEl.textContent = '0'; hdrBtn.textContent = 'ចូលប្រើ'; navLbl.textContent = 'ចូលប្រើ';
+        document.getElementById('loggedInView').classList.add('hidden'); document.getElementById('loginOptionsView').classList.remove('hidden');
       }
     }
+    function openAuthModal() { updateAuthUI(); document.getElementById('authModal').classList.remove('hidden'); }
 
-    function openAuthModal() {
-      updateAuthUI();
-      document.getElementById('authModal').classList.remove('hidden');
-    }
-
-    async function socialLogin(provider) {
-      const name = prompt(`បញ្ចូលឈ្មោះគណនី ${provider === 'facebook' ? 'Facebook' : 'Google'} របស់អ្នក:`, provider === 'facebook' ? 'Nit Facebook' : 'Nit Google');
-      if (!name) return;
-      const res = await fetch('/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, name })
-      });
-      const d = await res.json();
-      if (res.ok) {
-        currentUser = d.user;
-        updateAuthUI();
-        closeModal('authModal');
-        loadMovies();
-        showToast(`ស្វាគមន៍ ${currentUser.name}! អ្នកមាន ${currentUser.coins} កាក់`, 'success');
+    function startOAuth(provider) {
+      if (provider === 'google' && !siteSettings.google_enabled) {
+        return showToast('Admin មិនទាន់ដាក់ GOOGLE_CLIENT_ID ក្នុង Railway ទេ! សូមប្រើលេខទូរស័ព្ទសិន។', 'error');
       }
+      if (provider === 'facebook' && !siteSettings.facebook_enabled) {
+        return showToast('Admin មិនទាន់ដាក់ FACEBOOK_APP_ID ក្នុង Railway ទេ! សូមប្រើលេខទូរស័ព្ទសិន។', 'error');
+      }
+      window.location.href = `/auth/${provider}`;
     }
 
-    async function sendPhoneOtp() {
-      const phone = document.getElementById('loginPhoneInput').value.trim();
-      const res = await fetch('/api/auth/send_otp', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone })
-      });
-      const d = await res.json();
-      if (res.ok) showToast(d.message, 'success');
-      else showToast(d.error, 'error');
+    function setPhoneMode(mode) {
+      phoneMode = mode;
+      document.getElementById('loginNameInput').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('tabPhoneLogin').className = `flex-1 py-1.5 rounded-lg text-xs font-bold ${mode === 'login' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
+      document.getElementById('tabPhoneReg').className = `flex-1 py-1.5 rounded-lg text-xs font-bold ${mode === 'register' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
+      document.getElementById('phoneSubmitBtn').textContent = mode === 'register' ? 'ចុះឈ្មោះគណនីថ្មី' : 'ចូលប្រើតាមទូរស័ព្ទ';
     }
 
-    async function phoneLogin() {
+    async function submitPhoneAuth() {
       const phone = document.getElementById('loginPhoneInput').value.trim();
-      const otp = document.getElementById('loginOtpInput').value.trim();
+      const password = document.getElementById('loginPassInput').value.trim();
       const name = document.getElementById('loginNameInput').value.trim();
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch('/api/auth/phone', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider: 'phone', phone, otp, name })
+        body: JSON.stringify({ mode: phoneMode, phone, password, name })
       });
       const d = await res.json();
       if (res.ok) {
-        currentUser = d.user;
-        updateAuthUI();
-        closeModal('authModal');
-        loadMovies();
-        showToast(`ចូលប្រើជោគជ័យ!`, 'success');
+        currentUser = d.user; updateAuthUI(); closeModal('authModal'); loadMovies();
+        showToast(`ស្វាគមន៍ ${currentUser.name}!`, 'success');
       } else {
-        showToast(d.error, 'error');
+        showToast(d.error || 'Error', 'error');
       }
     }
 
     async function logoutUser() {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      currentUser = null;
-      updateAuthUI();
-      closeModal('authModal');
-      loadMovies();
+      await fetch('/api/auth/logout', { method: 'POST' }); currentUser = null; updateAuthUI(); closeModal('authModal'); loadMovies();
     }
 
-    // 4. MOVIES & UNLOCK
+    // 4. MOVIES
     async function loadMovies() {
-      const res = await fetch('/api/movies');
-      const d = await res.json();
-      allMovies = d.movies || [];
+      const res = await fetch('/api/movies'); const d = await res.json(); allMovies = d.movies || [];
       const catRow = document.getElementById('categoryRow');
       catRow.innerHTML = `<button onclick="selectCategory('all')" data-cat="all" class="cat-pill ${selectedCat === 'all' ? 'active' : ''} px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">ទាំងអស់</button>`;
-      (d.categories || []).forEach(c => {
-        catRow.innerHTML += `<button onclick="selectCategory('${c.replace(/'/g, "\\'")}')" data-cat="${c}" class="cat-pill ${selectedCat === c ? 'active' : ''} px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-zinc-300">${c}</button>`;
-      });
+      (d.categories || []).forEach(c => { catRow.innerHTML += `<button onclick="selectCategory('${c.replace(/'/g, "\\'")}')" data-cat="${c}" class="cat-pill ${selectedCat === c ? 'active' : ''} px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-zinc-300">${c}</button>`; });
       renderMovies();
     }
-
-    function selectCategory(cat) {
-      selectedCat = cat;
-      document.querySelectorAll('.cat-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
-      renderMovies();
-    }
-
+    function selectCategory(cat) { selectedCat = cat; document.querySelectorAll('.cat-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === cat)); renderMovies(); }
     function switchTab(tab) {
       activeTab = tab;
-      document.querySelectorAll('.nav-tab').forEach(b => {
-        b.classList.toggle('text-red-500', b.dataset.tab === tab);
-        b.classList.toggle('text-zinc-400', b.dataset.tab !== tab);
-      });
+      document.querySelectorAll('.nav-tab').forEach(b => { b.classList.toggle('text-red-500', b.dataset.tab === tab); b.classList.toggle('text-zinc-400', b.dataset.tab !== tab); });
       document.getElementById('searchSection').classList.toggle('hidden', tab !== 'explore');
       document.getElementById('heroSection').classList.toggle('hidden', tab === 'mylist');
       document.getElementById('sectionHeading').querySelector('span').textContent = tab === 'mylist' ? 'បញ្ជីរឿងរបស់ខ្ញុំ' : tab === 'explore' ? 'ស្វែងរករឿង' : 'រឿងល្បីៗ';
       renderMovies();
     }
-
     function renderMovies() {
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const filtered = allMovies.filter(m => {
@@ -822,14 +493,9 @@
         if (q && !m.title.toLowerCase().includes(q) && !m.category.toLowerCase().includes(q)) return false;
         return true;
       });
-
       document.getElementById('movieCountBadge').textContent = filtered.length;
       const grid = document.getElementById('moviesGrid');
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-12 text-xs text-zinc-500">មិនទាន់មានរឿងនៅក្នុងផ្នែកនេះទេ។</div>`;
-        return;
-      }
-
+      if (!filtered.length) { grid.innerHTML = `<div class="col-span-full text-center py-12 text-xs text-zinc-500">មិនទាន់មានរឿងនៅក្នុងផ្នែកនេះទេ។</div>`; return; }
       grid.innerHTML = filtered.map(m => {
         const coinLabel = m.coin_cost === 0 ? 'ឥតគិតថ្លៃ' : m.unlocked ? 'បានបើក ✓' : `🪙 ${m.coin_cost} កាក់`;
         const coinClass = m.coin_cost === 0 || m.unlocked ? 'bg-emerald-600/90 text-white' : 'bg-amber-500 text-black';
@@ -838,319 +504,103 @@
             <div class="relative aspect-[3/4] bg-zinc-900 overflow-hidden">
               <img src="${m.poster_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&q=70'}" alt="${m.title}" class="poster-img w-full h-full object-cover" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent"></div>
-              <div class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-white flex items-center gap-1">
-                <span>👁</span> ${m.views}
-              </div>
-              <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-400">
-                ★ ${m.rating}
-              </div>
-              <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-extrabold shadow ${coinClass}">
-                ${coinLabel}
-              </div>
+              <div class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-white">👁 ${m.views}</div>
+              <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-400">★ ${m.rating}</div>
+              <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-extrabold shadow ${coinClass}">${coinLabel}</div>
             </div>
             <div class="p-2.5 sm:p-3 flex-1 flex flex-col justify-between">
               <h3 class="text-xs sm:text-sm font-bold text-theme-title text-white line-clamp-2 leading-snug">${m.title}</h3>
               <p class="text-[10px] sm:text-[11px] text-theme-muted text-zinc-400 mt-1">${m.year} • ${m.category}</p>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
-
     function handleMovieClick(id) {
-      const m = allMovies.find(x => x.id === id);
-      if (!m) return;
-      if (m.unlocked && m.video_url) {
-        playMovie(m);
-      } else {
-        if (!currentUser) {
-          showToast('សូមចូលគណនី (Login) ជាមុនសិន!', 'info');
-          return openAuthModal();
-        }
-        pendingUnlockMovie = m;
-        document.getElementById('unlockTitle').textContent = m.title;
-        document.getElementById('unlockCost').textContent = `${m.coin_cost} កាក់`;
-        document.getElementById('unlockBalance').textContent = `${currentUser.coins} កាក់`;
-        document.getElementById('unlockModal').classList.remove('hidden');
-      }
+      const m = allMovies.find(x => x.id === id); if (!m) return;
+      if (m.unlocked && m.video_url) return playMovie(m);
+      if (!currentUser) { showToast('សូមចូលគណនី (Login) ជាមុនសិន!', 'info'); return openAuthModal(); }
+      pendingUnlockMovie = m;
+      document.getElementById('unlockTitle').textContent = m.title;
+      document.getElementById('unlockCost').textContent = `${m.coin_cost} កាក់`;
+      document.getElementById('unlockBalance').textContent = `${currentUser.coins} កាក់`;
+      document.getElementById('unlockModal').classList.remove('hidden');
     }
-
     async function confirmUnlockMovie() {
       if (!pendingUnlockMovie) return;
       const res = await fetch(`/api/movies/${pendingUnlockMovie.id}/unlock`, { method: 'POST' });
       const d = await res.json();
       if (res.ok) {
-        currentUser.coins = d.coins;
-        updateAuthUI();
-        pendingUnlockMovie.unlocked = true;
-        pendingUnlockMovie.video_url = d.video_url;
-        closeModal('unlockModal');
-        renderMovies();
-        playMovie(pendingUnlockMovie);
-        spawnLightning();
-        showToast('ដោះសោរឿងបានជោគជ័យ!', 'success');
-      } else if (d.need_topup) {
-        closeModal('unlockModal');
-        showToast(d.error, 'error');
-        openTopupModal();
-      } else {
-        showToast(d.error || 'Error', 'error');
-      }
+        currentUser.coins = d.coins; updateAuthUI(); pendingUnlockMovie.unlocked = true; pendingUnlockMovie.video_url = d.video_url;
+        closeModal('unlockModal'); renderMovies(); playMovie(pendingUnlockMovie); spawnLightning(); showToast('ដោះសោរឿងបានជោគជ័យ!', 'success');
+      } else if (d.need_topup) { closeModal('unlockModal'); showToast(d.error, 'error'); openTopupModal(); }
+      else showToast(d.error || 'Error', 'error');
     }
-
     function playMovie(m) {
-      currentPlayingMovie = m;
-      document.getElementById('playerTitle').textContent = m.title;
-      document.getElementById('playerDesc').textContent = m.description;
-      const vid = document.getElementById('mainVideoPlayer');
-      vid.src = m.video_url;
-      document.getElementById('playerModal').classList.remove('hidden');
-      vid.play().catch(() => {});
-      fetch(`/api/movies/${m.id}/view`, { method: 'POST' });
+      currentPlayingMovie = m; document.getElementById('playerTitle').textContent = m.title; document.getElementById('playerDesc').textContent = m.description;
+      const vid = document.getElementById('mainVideoPlayer'); vid.src = m.video_url; document.getElementById('playerModal').classList.remove('hidden');
+      vid.play().catch(() => {}); fetch(`/api/movies/${m.id}/view`, { method: 'POST' });
     }
-
     async function toggleCurrentFav() {
       if (!currentPlayingMovie) return;
-      const res = await fetch(`/api/movies/${currentPlayingMovie.id}/favorite`, { method: 'POST' });
-      const d = await res.json();
-      if (res.ok) {
-        currentPlayingMovie.is_favorite = d.is_favorite;
-        renderMovies();
-        showToast(d.is_favorite ? 'បានរក្សាទុកក្នុងបញ្ជីរបស់ខ្ញុំ!' : 'បានដកចេញពីបញ្ជី', 'success');
-      } else {
-        openAuthModal();
-      }
+      const res = await fetch(`/api/movies/${currentPlayingMovie.id}/favorite`, { method: 'POST' }); const d = await res.json();
+      if (res.ok) { currentPlayingMovie.is_favorite = d.is_favorite; renderMovies(); showToast(d.is_favorite ? 'បានរក្សាទុកក្នុងបញ្ជី!' : 'បានដកចេញ', 'success'); }
+      else openAuthModal();
     }
 
-    // 5. TOP-UP
+    // 5. TOP-UP VIA QR
     function openTopupModal() {
-      if (!currentUser) {
-        showToast('សូមចូលគណនី (Login) មុននឹងដាក់កាក់!', 'info');
-        return openAuthModal();
-      }
+      if (!currentUser) { showToast('សូមចូលគណនី (Login) មុននឹងដាក់កាក់!', 'info'); return openAuthModal(); }
       document.getElementById('topupModal').classList.remove('hidden');
     }
-
     function selectPkg(usd, coins, el) {
       selectedPkg = { usd, coins };
-      document.querySelectorAll('#pkgGrid .pkg-card').forEach(c => c.classList.remove('selected'));
-      el.classList.add('selected');
+      document.querySelectorAll('#pkgGrid .pkg-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected');
     }
-
     document.getElementById('topupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData();
-      fd.append('amount_usd', selectedPkg.usd);
-      fd.append('coins', selectedPkg.coins);
+      fd.append('amount_usd', selectedPkg.usd); fd.append('coins', selectedPkg.coins);
       fd.append('payment_method', document.getElementById('topupMethod').value);
       fd.append('ref_code', document.getElementById('topupRef').value.trim());
-      const f = document.getElementById('topupReceipt').files[0];
-      if (f) fd.append('receipt', f);
-
-      const res = await fetch('/api/topup', { method: 'POST', body: fd });
-      const d = await res.json();
-      if (res.ok) {
-        closeModal('topupModal');
-        showToast(d.message, 'success');
-      } else {
-        showToast(d.error || 'Error', 'error');
-      }
+      if (document.getElementById('topupReceipt').files[0]) fd.append('receipt', document.getElementById('topupReceipt').files[0]);
+      const res = await fetch('/api/topup', { method: 'POST', body: fd }); const d = await res.json();
+      if (res.ok) { closeModal('topupModal'); showToast(d.message, 'success'); } else showToast(d.error || 'Error', 'error');
     });
 
-    // 6. ADMIN PANEL
-    function openAdminModal() {
-      document.getElementById('adminModal').classList.remove('hidden');
-    }
-
-    async function verifyAdmin() {
-      const pwd = document.getElementById('adminPwdInput').value;
-      const res = await fetch('/api/admin/verify', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pwd })
-      });
-      if (res.ok) {
-        adminPwd = pwd;
-        document.getElementById('adminGate').classList.add('hidden');
-        document.getElementById('adminWorkspace').classList.remove('hidden');
-        loadAdminLists();
-      } else {
-        showToast('លេខសម្ងាត់ Admin មិនត្រឹមត្រូវទេ!', 'error');
-      }
-    }
-
-    function switchAdminTab(tab) {
-      const map = { upload: 'adminMovieForm', list: 'adminMoviesList', topups: 'adminTopupsPanel', settings: 'adminSettingsForm' };
-      document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(map[tab]).classList.remove('hidden');
-      if (tab === 'list' || tab === 'topups') loadAdminLists();
-    }
-
-    function resetAdminForm() {
-      document.getElementById('editMovieId').value = '';
-      document.getElementById('adminMovieForm').reset();
-      document.getElementById('amSubmitBtn').textContent = 'បង្ហោះរឿង';
-    }
-
-    document.getElementById('adminMovieForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const editId = document.getElementById('editMovieId').value;
-      const fd = new FormData();
-      fd.append('title', document.getElementById('amTitle').value.trim());
-      fd.append('category', document.getElementById('amCategory').value.trim() || 'រឿងថ្មីៗ');
-      fd.append('coin_cost', document.getElementById('amCoins').value || 0);
-      fd.append('year', document.getElementById('amYear').value.trim() || '2026');
-      fd.append('rating', document.getElementById('amRating').value.trim() || '9.0');
-      fd.append('description', document.getElementById('amDesc').value.trim());
-      fd.append('poster_url', document.getElementById('amPosterUrl').value.trim());
-      fd.append('video_url', document.getElementById('amVideoUrl').value.trim());
-      if (document.getElementById('amFeatured').checked) fd.append('is_featured', '1');
-      const pf = document.getElementById('amPosterFile').files[0];
-      if (pf) fd.append('poster_file', pf);
-      const vf = document.getElementById('amVideoFile').files[0];
-      if (vf) fd.append('video_file', vf);
-
-      const btn = document.getElementById('amSubmitBtn');
-      btn.disabled = true; btn.textContent = 'កំពុង Upload...';
-
-      const url = editId ? `/api/admin/movies/${editId}` : '/api/admin/movies';
-      const method = editId ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'X-Admin-Password': adminPwd }, body: fd });
-      const d = await res.json();
-      btn.disabled = false;
-      if (res.ok) {
-        showToast(editId ? 'បានកែសម្រួលរឿង!' : 'បានបង្ហោះរឿងថ្មី!', 'success');
-        resetAdminForm();
-        loadMovies();
-        loadAdminLists();
-      } else {
-        btn.textContent = editId ? 'រក្សាទុកការកែ' : 'បង្ហោះរឿង';
-        showToast(d.error || 'Error', 'error');
-      }
-    });
-
-    async function loadAdminLists() {
-      if (!adminPwd) return;
-      const [mRes, tRes] = await Promise.all([
-        fetch('/api/admin/movies', { headers: { 'X-Admin-Password': adminPwd } }),
-        fetch('/api/admin/topups', { headers: { 'X-Admin-Password': adminPwd } })
-      ]);
-      const mData = await mRes.json();
-      const tData = await tRes.json();
-
-      document.getElementById('adminMoviesList').innerHTML = (mData.movies || []).map(m => `
-        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 text-xs">
-          <div>
-            <div class="font-bold text-white">${m.title}</div>
-            <div class="text-zinc-400">🪙 ${m.coin_cost} កាក់ • ${m.category}</div>
-          </div>
-          <div class="flex gap-1.5 shrink-0">
-            <button onclick='editMovie(${JSON.stringify(m).replace(/'/g, "\\'")})' class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">កែ</button>
-            <button onclick="deleteMovie(${m.id})" class="px-2.5 py-1 rounded-lg bg-red-600/25 text-red-400 font-bold">លុប</button>
-          </div>
-        </div>
-      `).join('');
-
-      const reqHtml = (tData.requests || []).map(r => `
-        <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 text-xs">
-          <div>
-            <div class="font-bold text-white">${r.user_name} — 🪙 ${r.coins} កាក់ ($${r.amount_usd})</div>
-            <div class="text-zinc-400">${r.payment_method} • Ref: ${r.ref_code || '-'} • Status: <strong class="${r.status==='approved'?'text-emerald-400':r.status==='rejected'?'text-red-400':'text-amber-400'}">${r.status}</strong></div>
-          </div>
-          ${r.status === 'pending' ? `
-            <div class="flex gap-1.5">
-              <button onclick="topupAction(${r.id}, 'approve')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">អនុម័ត</button>
-              <button onclick="topupAction(${r.id}, 'reject')" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold">បដិសេធ</button>
-            </div>` : ''}
-        </div>
-      `).join('');
-
-      const userHtml = (tData.users || []).map(u => `
-        <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-xs">
-          <span class="text-zinc-200 font-semibold">${u.name} (${u.provider}) — 🪙 ${u.coins}</span>
-          <button onclick="giveUserCoins(${u.id})" class="px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-300 font-bold">+100 កាក់</button>
-        </div>
-      `).join('');
-
-      document.getElementById('adminTopupsPanel').innerHTML = `<h4 class="text-xs font-bold text-zinc-300">សំណើដាក់កាក់:</h4>${reqHtml || '<p class="text-xs text-zinc-500">មិនទាន់មានសំណើ</p>'}<h4 class="text-xs font-bold text-zinc-300 pt-2">អ្នកប្រើប្រាស់:</h4>${userHtml}`;
-    }
-
-    function editMovie(m) {
-      switchAdminTab('upload');
-      document.getElementById('editMovieId').value = m.id;
-      document.getElementById('amTitle').value = m.title;
-      document.getElementById('amCategory').value = m.category;
-      document.getElementById('amCoins').value = m.coin_cost;
-      document.getElementById('amYear').value = m.year;
-      document.getElementById('amRating').value = m.rating;
-      document.getElementById('amDesc').value = m.description;
-      document.getElementById('amPosterUrl').value = m.poster_url;
-      document.getElementById('amVideoUrl').value = m.video_url;
-      document.getElementById('amFeatured').checked = !!m.is_featured;
-      document.getElementById('amSubmitBtn').textContent = 'រក្សាទុកការកែ';
-    }
-
-    async function deleteMovie(id) {
-      if (!confirm('លុបរឿងនេះមែនទេ?')) return;
-      await fetch(`/api/admin/movies/${id}`, { method: 'DELETE', headers: { 'X-Admin-Password': adminPwd } });
-      loadMovies(); loadAdminLists();
-    }
-
-    async function topupAction(id, action) {
-      await fetch(`/api/admin/topups/${id}/${action}`, { method: 'POST', headers: { 'X-Admin-Password': adminPwd } });
-      loadAdminLists(); fetchMe();
-      showToast('បានដោះស្រាយសំណើ!', 'success');
-    }
-
-    async function giveUserCoins(uid) {
-      await fetch(`/api/admin/users/${uid}/coins`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPwd },
-        body: JSON.stringify({ coins: 100 })
-      });
-      loadAdminLists(); fetchMe();
-      showToast('បានបន្ថែម 100 កាក់!', 'success');
-    }
-
-    document.getElementById('adminSettingsForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData();
-      fd.append('sponsor_text', document.getElementById('setSponsor').value.trim());
-      fd.append('payment_note', document.getElementById('setPayNote').value.trim());
-      const kf = document.getElementById('setKhqrFile').files[0];
-      if (kf) fd.append('khqr_file', kf);
-      await fetch('/api/admin/settings', { method: 'POST', headers: { 'X-Admin-Password': adminPwd }, body: fd });
-      loadSettings();
-      showToast('បានរក្សាទុកការកំណត់!', 'success');
-    });
-
-    // 7. SETTINGS & STATS INIT
+    // 6. SETTINGS & STATS
     async function loadSettings() {
-      const res = await fetch('/api/settings');
-      const s = await res.json();
+      const res = await fetch('/api/settings'); const s = await res.json(); siteSettings = s;
+      if (s.site_name) document.getElementById('siteNameTitle').textContent = s.site_name;
+      if (s.hero_title) document.getElementById('heroTitleEl').textContent = s.hero_title;
+      if (s.hero_subtitle) document.getElementById('heroSubEl').textContent = s.hero_subtitle;
       if (s.sponsor_text) document.querySelectorAll('.sponsor-text-val').forEach(el => el.textContent = s.sponsor_text);
       if (s.payment_note) document.getElementById('topupPaymentNote').textContent = s.payment_note;
-      if (s.khqr_url) {
-        document.getElementById('khqrImg').src = s.khqr_url;
-        document.getElementById('khqrWrap').classList.remove('hidden');
-      }
-    }
-
-    let sid = sessionStorage.getItem('nit_film_sid') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
-    const isNewVisit = !sessionStorage.getItem('nit_film_sid');
-    sessionStorage.setItem('nit_film_sid', sid);
-    async function syncStats(isNew = false) {
+      if (s.khqr_url) { document.getElementById('khqrImg').src = s.khqr_url; document.getElementById('khqrWrap').classList.remove('hidden'); }
       try {
-        const res = await fetch('/api/stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid, isNew }) });
-        const d = await res.json();
-        document.getElementById('liveCount').textContent = `${d.online_now} live`;
+        const pkgs = JSON.parse(s.packages_json || '[]');
+        if (pkgs.length) {
+          selectedPkg = pkgs[0];
+          document.getElementById('pkgGrid').innerHTML = pkgs.map((p, i) => `
+            <div onclick="selectPkg(${p.usd}, ${p.coins}, this)" class="pkg-card ${i === 0 ? 'selected' : ''} p-3 rounded-xl text-center">
+              <div class="text-sm font-black text-amber-400">🪙 ${p.coins} កាក់</div>
+              <div class="text-xs text-zinc-300 mt-0.5">$${p.usd}</div>
+            </div>
+          `).join('');
+        }
       } catch (e) {}
     }
 
-    lucide.createIcons();
-    fetchMe();
-    loadMovies();
-    loadSettings();
-    syncStats(isNewVisit);
-    setInterval(() => syncStats(false), 30000);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') === 'success') { showToast('ចូលគណនីបានជោគជ័យ!', 'success'); history.replaceState({}, '', '/'); }
+    if (params.get('auth_err')) { showToast('ការចូលប្រើមិនបានសម្រេច: ' + params.get('auth_err'), 'error'); history.replaceState({}, '', '/'); }
+
+    let sid = sessionStorage.getItem('nit_film_sid') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+    const isNewVisit = !sessionStorage.getItem('nit_film_sid'); sessionStorage.setItem('nit_film_sid', sid);
+    async function syncStats(isNew = false) {
+      try { const res = await fetch('/api/stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid, isNew }) }); const d = await res.json(); document.getElementById('liveCount').textContent = `${d.online_now} live`; } catch (e) {}
+    }
+
+    lucide.createIcons(); fetchMe(); loadMovies(); loadSettings(); syncStats(isNewVisit); setInterval(() => syncStats(false), 30000);
   </script>
 </body>
 </html>
