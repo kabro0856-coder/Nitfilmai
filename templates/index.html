@@ -288,16 +288,21 @@
             <div class="flex-grow border-t border-white/10"></div>
           </div>
 
-          <div class="flex gap-2">
-            <button id="tabPhoneLogin" onclick="setPhoneMode('login')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white">ចូលប្រើ (Login)</button>
-            <button id="tabPhoneReg" onclick="setPhoneMode('register')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white/10 text-zinc-300">ចុះឈ្មោះថ្មី</button>
+          <div class="flex gap-1.5">
+            <button id="tabPhoneOtp" onclick="setPhoneMode('otp')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-red-600 text-white">SMS OTP</button>
+            <button id="tabPhoneLogin" onclick="setPhoneMode('login')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 text-zinc-300">ចូលប្រើ</button>
+            <button id="tabPhoneReg" onclick="setPhoneMode('register')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 text-zinc-300">ចុះឈ្មោះ</button>
           </div>
 
           <div class="space-y-2.5">
             <input id="loginNameInput" type="text" placeholder="ឈ្មោះរបស់អ្នក..." class="hidden input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
-            <input id="loginPhoneInput" type="tel" placeholder="លេខទូរស័ព្ទ (ឧ. 012345678)" class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
-            <input id="loginPassInput" type="password" placeholder="លេខសម្ងាត់ (យ៉ាងតិច 4 ខ្ទង់)..." class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
-            <button id="phoneSubmitBtn" onclick="submitPhoneAuth()" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">ចូលប្រើតាមទូរស័ព្ទ</button>
+            <div class="flex gap-2">
+              <input id="loginPhoneInput" type="tel" placeholder="លេខទូរស័ព្ទ (ឧ. 012345678)" class="input-theme flex-1 px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
+              <button id="sendSmsOtpBtn" onclick="sendRealSmsOtp()" class="fx-btn px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white shrink-0">ផ្ញើ OTP</button>
+            </div>
+            <input id="loginOtpInput" type="text" placeholder="បញ្ចូលលេខកូដ SMS OTP (6 ខ្ទង់)..." class="input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
+            <input id="loginPassInput" type="password" placeholder="លេខសម្ងាត់ (យ៉ាងតិច 4 ខ្ទង់)..." class="hidden input-theme w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-red-500/30 text-xs sm:text-sm text-white outline-none" />
+            <button id="phoneSubmitBtn" onclick="submitPhoneAuth()" class="fx-btn btn-red-lightning w-full py-3 rounded-xl text-sm font-bold text-white">ផ្ទៀងផ្ទាត់ OTP ចូលប្រើ</button>
           </div>
         </div>
       </div>
@@ -384,7 +389,7 @@
 
     // 2. STATE & HELPERS
     let isLight = false, currentUser = null, allMovies = [], selectedCat = 'all', activeTab = 'home';
-    let pendingUnlockMovie = null, currentPlayingMovie = null, phoneMode = 'login';
+    let pendingUnlockMovie = null, currentPlayingMovie = null, phoneMode = 'otp';
     let siteSettings = {}, selectedPkg = { usd: 1, coins: 100 };
 
     function replayBunny() {
@@ -442,15 +447,48 @@
     function setPhoneMode(mode) {
       phoneMode = mode;
       document.getElementById('loginNameInput').classList.toggle('hidden', mode !== 'register');
-      document.getElementById('tabPhoneLogin').className = `flex-1 py-1.5 rounded-lg text-xs font-bold ${mode === 'login' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
-      document.getElementById('tabPhoneReg').className = `flex-1 py-1.5 rounded-lg text-xs font-bold ${mode === 'register' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
-      document.getElementById('phoneSubmitBtn').textContent = mode === 'register' ? 'ចុះឈ្មោះគណនីថ្មី' : 'ចូលប្រើតាមទូរស័ព្ទ';
+      document.getElementById('sendSmsOtpBtn').classList.toggle('hidden', mode !== 'otp');
+      document.getElementById('loginOtpInput').classList.toggle('hidden', mode !== 'otp');
+      document.getElementById('loginPassInput').classList.toggle('hidden', mode === 'otp');
+      document.getElementById('tabPhoneOtp').className = `flex-1 py-1.5 rounded-lg text-[11px] font-bold ${mode === 'otp' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
+      document.getElementById('tabPhoneLogin').className = `flex-1 py-1.5 rounded-lg text-[11px] font-bold ${mode === 'login' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
+      document.getElementById('tabPhoneReg').className = `flex-1 py-1.5 rounded-lg text-[11px] font-bold ${mode === 'register' ? 'bg-red-600 text-white' : 'bg-white/10 text-zinc-300'}`;
+      document.getElementById('phoneSubmitBtn').textContent = mode === 'otp' ? 'ផ្ទៀងផ្ទាត់ OTP ចូលប្រើ' : mode === 'register' ? 'ចុះឈ្មោះគណនីថ្មី' : 'ចូលប្រើតាមទូរស័ព្ទ';
+    }
+
+    async function sendRealSmsOtp() {
+      const phone = document.getElementById('loginPhoneInput').value.trim();
+      const btn = document.getElementById('sendSmsOtpBtn');
+      btn.disabled = true; btn.textContent = 'កំពុងផ្ញើ...';
+      try {
+        const res = await fetch('/api/auth/send_sms_otp', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone })
+        });
+        const d = await res.json();
+        showToast(d.message || d.error, res.ok ? 'success' : 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'ផ្ញើ OTP';
+      }
     }
 
     async function submitPhoneAuth() {
       const phone = document.getElementById('loginPhoneInput').value.trim();
-      const password = document.getElementById('loginPassInput').value.trim();
       const name = document.getElementById('loginNameInput').value.trim();
+      if (phoneMode === 'otp') {
+        const otp = document.getElementById('loginOtpInput').value.trim();
+        const res = await fetch('/api/auth/verify_sms_otp', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, otp, name })
+        });
+        const d = await res.json();
+        if (res.ok) {
+          currentUser = d.user; updateAuthUI(); closeModal('authModal'); loadMovies();
+          showToast(`ស្វាគមន៍ ${currentUser.name}!`, 'success');
+        } else showToast(d.error || 'Error', 'error');
+        return;
+      }
+      const password = document.getElementById('loginPassInput').value.trim();
       const res = await fetch('/api/auth/phone', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: phoneMode, phone, password, name })

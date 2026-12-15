@@ -6,7 +6,9 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+import base64
 import hashlib
+import random
 from pathlib import Path
 from flask import (
     Flask,
@@ -285,6 +287,7 @@ def get_settings():
     data = {r["key"]: r["val"] for r in rows}
     data["google_enabled"] = bool(os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"))
     data["facebook_enabled"] = bool(os.environ.get("FACEBOOK_APP_ID") and os.environ.get("FACEBOOK_APP_SECRET"))
+    data["sms_otp_enabled"] = bool(os.environ.get("TWILIO_ACCOUNT_SID") and os.environ.get("TWILIO_AUTH_TOKEN") and os.environ.get("TWILIO_PHONE_NUMBER"))
     return jsonify(data)
 
 
@@ -387,6 +390,84 @@ def auth_facebook_callback():
 
 
 # --- REAL PHONE ACCOUNT (REGISTER + LOGIN WITH PASSWORD) ---
+def normalize_kh_phone(raw: str) -> str:
+    p = re.sub(r"[^0-9+]", "", (raw or "").strip())
+    if p.startswith("0"):
+        p = "+855" + p[1:]
+    elif not p.startswith("+"):
+        p = "+855" + p
+    return p
+
+
+@app.route("/api/auth/send_sms_otp", methods=["POST"])
+def send_sms_otp():
+    sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+    from_num = os.environ.get("TWILIO_PHONE_NUMBER", "").strip()
+    if not (sid and token and from_num):
+        return jsonify({"error": "Admin មិនទាន់ដាក់ TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_PHONE_NUMBER ក្នុង Railway ទេ!"}), 400
+
+    data = request.get_json(silent=True) or {}
+    phone = normalize_kh_phone(data.get("phone") or "")
+    if len(phone) < 10:
+        return jsonify({"error": "សូមបញ្ចូលលេខទូរស័ព្ទឱ្យបានត្រឹមត្រូវ!"}), 400
+
+    otp = str(random.randint(100000, 999999))
+    session["sms_phone"] = phone
+    session["sms_otp"] = otp
+    session["sms_exp"] = int(time.time()) + 300
+
+    try:
+        auth_b64 = base64.b64encode(f"{sid}:{token}".encode("utf-8")).decode("ascii")
+        body = urllib.parse.urlencode({
+            "To": phone,
+            "From": from_num,
+            "Body": f"NIT FILM AI: លេខកូដ OTP របស់អ្នកគឺ {otp} (ផុតកំណត់ក្នុង 5 នាទី)",
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            data=body,
+            headers={"Authorization": f"Basic {auth_b64}"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status >= 400:
+                return jsonify({"error": "មិនអាចផ្ញើ SMS បានទេ!"}), 500
+        return jsonify({"ok": True, "message": f"បានផ្ញើលេខកូដ OTP ទៅកាន់ {phone} ហើយ!"})
+    except Exception as e:
+        return jsonify({"error": f"ផ្ញើ SMS មិនបានសម្រេច: {str(e)}"}), 500
+
+
+@app.route("/api/auth/verify_sms_otp", methods=["POST"])
+def verify_sms_otp():
+    data = request.get_json(silent=True) or {}
+    phone = normalize_kh_phone(data.get("phone") or "")
+    otp = (data.get("otp") or "").strip()
+    name = (data.get("name") or "").strip()
+
+    if not otp or otp != session.get("sms_otp") or phone != session.get("sms_phone"):
+        return jsonify({"error": "លេខកូដ OTP មិនត្រឹមត្រូវទេ!"}), 400
+    if int(time.time()) > int(session.get("sms_exp") or 0):
+        return jsonify({"error": "លេខកូដ OTP ផុតកំណត់ហើយ! សូមផ្ញើម្ដងទៀត។"}), 400
+
+    session.pop("sms_otp", None)
+    welcome = int(get_setting("welcome_coins", "0") or 0)
+    with get_db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE provider = 'phone' AND provider_uid = ?", (phone,)).fetchone()
+        if row:
+            user_id = row["id"]
+        else:
+            cur = conn.execute(
+                "INSERT INTO users (provider, provider_uid, name, phone, password_hash, avatar, coins, created_at) VALUES ('phone', ?, ?, ?, '', '', ?, ?)",
+                (phone, name or f"User {phone[-4:]}", phone, welcome, int(time.time())),
+            )
+            conn.commit()
+            user_id = cur.lastrowid
+        user = dict(conn.execute("SELECT id, provider, name, phone, avatar, coins FROM users WHERE id = ?", (user_id,)).fetchone())
+
+    session["user_id"] = user_id
+    return jsonify({"user": user})
+
+
 @app.route("/api/auth/phone", methods=["POST"])
 def auth_phone():
     data = request.get_json(silent=True) or {}
